@@ -188,7 +188,7 @@ body.fit #wk .c small,body.fit #wk .c .mi{line-height:1.25}
 #gate{position:fixed;inset:0;z-index:900;background:#fff;overflow:auto;padding:28px 20px 60px}#gate>div{max-width:420px;margin:0 auto}
 #gate h1{font-size:23px;margin:0 0 6px;font-weight:900}#gate .gst{font-size:13px;color:#777;font-weight:700;margin:0 0 4px}#gate p{line-height:1.6;margin:8px 0}
 #gate label{display:block;margin-top:14px;font-weight:700}#gate input{width:100%;box-sizing:border-box;margin-top:4px;font-size:17px;min-height:48px}
-#gate input.pin{font-size:28px;letter-spacing:.4em;text-align:center;font-weight:900}#gate .er{color:#c62828;font-weight:700;min-height:1.6em}
+#gate input.pin{font-size:28px;letter-spacing:.4em;text-align:center;font-weight:900}#gate input.hid{-webkit-text-security:disc}#gate .er{color:#c62828;font-weight:700;min-height:1.6em}
 #gate .url{font-size:13px;word-break:break-all;background:#f3f3f3;border-radius:10px;padding:10px}#gate button{width:100%;margin-top:8px}#gate .hs{padding-left:1.4em;line-height:1.7}#gate .hs li{margin:10px 0}
 </style>
 <div id="gate"><div id="gt"><p>確かめています…</p></div></div>
@@ -199,11 +199,14 @@ const P={k:Q.get('k')||get('alkel_k'),i:hx(Q.get('i'))};if(!/^[A-Za-z0-9_-]{20,1
 const URL_='https://script.google.com/macros/s/'+P.k+'/exec',$=i=>document.getElementById(i),es=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LS='alkel_dev_'+P.k;let dev=get(LS),S='',go=null,me={},wait=[],F={};
 const keep=t=>{dev=t;set(LS,t)};
-const ask=async q=>{const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(q),credentials:'omit',referrerPolicy:'no-referrer'}),j=await r.json();if(j.err)throw new Error(j.err);return j};
+const NET='つながりませんでした。電波を確かめて、もう一度押してください',rid=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
+const ask=async q=>{const body=JSON.stringify(Object.assign({rid:rid()},q));for(let i=0;;i++){let j;const c=new AbortController(),t=setTimeout(()=>c.abort(),q.op==='call'?120000:40000);
+ try{const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,credentials:'omit',referrerPolicy:'no-referrer',signal:c.signal});j=await r.json()}catch(e){clearTimeout(t);if(i>=2)throw new Error(NET);await new Promise(f=>setTimeout(f,500+i*1200));continue}
+ clearTimeout(t);if(j.err)throw new Error(j.err);return j}};
 const home=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches,needHome=()=>/^iP/.test(kind())&&!home();
 const kind=()=>{const a=navigator.userAgent;return /iPhone/.test(a)?'iPhone':/iPad/.test(a)||(/Macintosh/.test(a)&&navigator.maxTouchPoints>1)?'iPad':/Android/.test(a)?'Android':/Macintosh/.test(a)?'Mac':'パソコン'};
 const show=h=>{$('gt').innerHTML=h;$('gate').hidden=false;$('gate').scrollTop=0;const f=$('gt').querySelector('input');if(f&&!/iPhone|iPad|Android/.test(navigator.userAgent))f.focus()};
-const er='<p class="er" id="ger" role="alert"></p>',pin=(id,l)=>`<label>${l}<input id="${id}" class="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>`;
+const er='<p class="er" id="ger" role="alert"></p>',pin=(id,l)=>`<label>${l}<input id="${id}" class="pin hid" type="text" inputmode="numeric" maxlength="6" autocomplete="off" autocorrect="off" data-1p-ignore data-lpignore="true"></label>`;
 const num=e=>{e.value=e.value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\D/g,'')};
 document.addEventListener('input',e=>{if(e.target.closest('#gate')&&e.target.inputMode==='numeric')num(e.target)});
 const MSG={dead:['このURLは使えません','登録が済んだか、期限が切れたか、作り直されたURLです。必要な時は、管理者に連絡してください。'],
@@ -222,7 +225,7 @@ const view=(s,r)=>{r=r||{};
 const got=r=>{if(r.ng){const e=$('ger');if(e)e.textContent=r.ng;const p=$('g1');if(p&&F.last==='pin')p.value='';return}
  if(r.dev)keep(r.dev);if(r.s==='ok'){S=r.t;set('alkel_u_'+P.k,P.u);if(!get('alkel_k'))set('alkel_k',P.k);me={name:r.name,dn:r.dn};F={};$('gate').hidden=true;$('gt').innerHTML='';const w=wait;wait=[];w.forEach(f=>f());if(go){const g=go;go=null;g()}return}view(r.s,r)};
 const hello=()=>!P.k||!(P.i||P.u)?view('dead'):!P.i&&needHome()?view('home'):ask(P.i?{op:'invite',i:P.i}:{op:'hello',u:P.u,dev}).then(got).catch(bad);
-const bad=e=>{const x=$('ger'),t='つながりませんでした。電波を確かめて、もう一度押してください';if(x)x.textContent=t;else show(`<h1>つながりませんでした</h1><p>${t}</p><button type="button" data-g="hello">もう一度確かめる</button>`)};
+const bad=e=>{const x=$('ger'),t=(e&&e.message)||NET;if(x)x.textContent=t;else show(`<h1>${t===NET?'つながりませんでした':'エラーが出ました'}</h1><p>${es(t)}</p><button type="button" data-g="hello">もう一度確かめる</button>`)};
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-g]');if(!b||!b.closest('#gate'))return;const a=b.dataset.g,v=i=>$(i)?$(i).value.trim():'',say=t=>{$('ger').textContent=t};
  if(a==='open'){location.href=$('gu').textContent;return}if(a==='copy'){const t=$('gu');try{await navigator.clipboard.writeText(t.textContent);b.textContent='コピーしました'}catch(x){const r=document.createRange();r.selectNodeContents(t);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='上のURLを長押ししてコピーしてください'}return}
  if(a==='reg0')return view('reg');if(a==='next'){if(!/^\d{6}$/.test(v('gc')))return say('6けたの番号を入れてください');F.code=v('gc');return view('info')}
