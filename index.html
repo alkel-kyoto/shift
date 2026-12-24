@@ -75,6 +75,7 @@ dialog.tall{box-sizing:border-box;height:82vh;height:82dvh}dialog h3{font-size:2
 .sl .jl{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;width:100%;min-height:44px;margin:0;padding:6px 4px;border:0;border-radius:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-size:15px;font-weight:400}
 .sl .jl span:first-child{font-weight:700}.sl .jl span:nth-child(2){color:var(--sub);font-size:14px}.sl .jl i{font-style:normal;font-size:22px;color:#999}
 .sl .s{margin:6px 0}
+.tnr{display:flex;align-items:center;justify-content:space-between;gap:10px}.tnr b{font-size:18px;min-width:0;overflow-wrap:anywhere}.tnr .tr{margin:0;flex:none;min-height:40px}
 .tr{margin-top:8px;min-height:36px;font-size:13px;padding:4px 10px;background:#fff;border:1.5px solid var(--line)}
 .c button.wa{outline:2.5px dashed #d0021b;outline-offset:-2px}
 .c button.wa::after{content:'⚠';position:absolute;top:0;right:2px;font-size:11px;line-height:1.2;color:#d0021b}
@@ -649,7 +650,7 @@ function drawStatus(){const A=DB['枠'].filter(s=>live(s)),by={};A.forEach(s=>(b
  +noteHtml();$('v2').style.paddingBottom=''}
 function drawSet(){$('v4').style.paddingBottom='';const no=T().filter(t=>!t.off&&(!t.sex||!t.veh)).length;
  $('v4').innerHTML=`<h2 class="b">場所を追加</h2><label>新しい場所の名前<input id="ln1" autocomplete="off"></label><h2>一番近い、登録済みの場所</h2><select id="ln2" aria-label="近い場所">${placeOpts(null,u.a)}</select><button type="button" class="go" data-k="addl" style="width:100%;margin-top:8px">場所を追加する</button>`
- +`<div class="bar"></div><details class="og" data-sf="t" ${u.sft?'open':''}><summary>先生の登録<span>${T().length}名${no?`<b>未登録 ${no}名</b>`:''}</span></summary>`+'<p class="s">移動手段が未登録の先生は、電動自転車として計算します。</p>'+T().map(t=>`<div style="border-bottom:1.5px solid var(--line);padding:12px 0"><b style="font-size:18px">${esc(t.name)}先生</b><div class="g c3" style="margin-top:6px">${['女','男'].map(x=>`<button type="button" data-set="${esc(t.id)}" data-f1="sex" data-v="${x}" aria-pressed="${t.sex===x}">${x}性</button>`).join('')}<button type="button" data-set="${esc(t.id)}" data-f1="off" data-v="1" aria-pressed="${!!t.off}">お休み中</button></div><div class="g c4" style="margin-top:6px">${Object.keys(VE).map(x=>`<button type="button" data-set="${esc(t.id)}" data-f1="veh" data-v="${x}" aria-pressed="${t.veh===x}" style="font-size:min(14px,3.6vw);letter-spacing:-.5px;white-space:nowrap">${x}</button>`).join('')}</div><button type="button" class="tr" data-tr="${esc(t.id)}">この先生を外す</button></div>`).join('')
+ +`<div class="bar"></div><details class="og" data-sf="t" ${u.sft?'open':''}><summary>先生の登録<span>${T().length}名${no?`<b>未登録 ${no}名</b>`:''}</span></summary>`+'<p class="s">移動手段が未登録の先生は、電動自転車として計算します。</p>'+T().map(t=>`<div style="border-bottom:1.5px solid var(--line);padding:12px 0"><div class="tnr"><b>${esc(t.name)}先生</b><button type="button" class="tr" data-trn="${esc(t.id)}">名前を変える</button></div><div class="g c3" style="margin-top:6px">${['女','男'].map(x=>`<button type="button" data-set="${esc(t.id)}" data-f1="sex" data-v="${x}" aria-pressed="${t.sex===x}">${x}性</button>`).join('')}<button type="button" data-set="${esc(t.id)}" data-f1="off" data-v="1" aria-pressed="${!!t.off}">お休み中</button></div><div class="g c4" style="margin-top:6px">${Object.keys(VE).map(x=>`<button type="button" data-set="${esc(t.id)}" data-f1="veh" data-v="${x}" aria-pressed="${t.veh===x}" style="font-size:min(14px,3.6vw);letter-spacing:-.5px;white-space:nowrap">${x}</button>`).join('')}</div><button type="button" class="tr" data-tr="${esc(t.id)}">この先生を外す</button></div>`).join('')
  +`<h2 class="b">先生を追加</h2><label>新しい先生の名前（「先生」は付けずに）<input id="tn1" autocomplete="off"></label><div class="g"><button type="button" class="go" data-ta="1">先生を追加する</button></div><p class="s">追加したら、上の一覧で性別と移動手段を押してください。練習中は、翌朝の取り込みで元の表の先生に戻ります。</p></details>`
  +(window.ENTRY?'':'<div id="stf" style="margin-top:24px"></div>')+'<div id="adm" style="margin-top:24px"></div>';drawStaff();drawAdmin()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-lk]'))ENTRY.lock()});
@@ -734,6 +735,7 @@ function bury(p,l,why,all){let L=l.map(s=>Object.assign({},s,{tn:(I.t[s.t]||{}).
  if(all)DB['過去']=DB['過去'].filter(r=>{if(r.all||r.why!=='終了'||why!=='終了'||r.name!==p.name||JSON.parse(r.p).id!==p.id)return true;L=JSON.parse(r.s).concat(L);return false});
  if(!L.length&&!all)return;L.sort((a,b)=>a.d-b.d||a.m-b.m);
  DB['過去'].push({id:nid('h'),at:today(),why,all:all?'1':'',end:L.map(s=>s.to||'').sort().pop()||'',name:p.name,place:p.place,p:JSON.stringify(p),s:JSON.stringify(L)})}
+const tcl=v=>v.trim().replace(/[\s　]+/g,'　').replace(/　?先生$/,'').trim();
 const pastSl=r=>JSON.parse(r.s||'[]'),pwh=s=>`${esc(s.tn||s.t)}先生 ${W[s.d]} ${hm(s.m)}〜${hm(s.m+(+s.len||30))}`;
 const pastWhy=r=>(r.end&&r.why==='終了'?md2(r.end):md2(r.at))+({'終了':'で終了','入れ間違い':'に入れ間違いで消した','シフト表からなくなった':'にシフト表からなくなった'}[r.why]||'に消した（'+r.why+'）');
 const md2=d=>d?(d.slice(0,4)===today().slice(0,4)?'':+d.slice(0,4)+'年')+md(d):'';
@@ -852,9 +854,11 @@ document.addEventListener('click',e=>{
  if(x.p)return openPatient(I.p[x.p],null);
  if(x.s&&u.xp){toast('空いた所を押してください',false);return}
  if(x.s){const s=DB['枠'].find(q=>q.id===x.s);if(u.mv&&s.id!==u.mv){toast('空いた所を押してください',false);return}return openPatient(pat(s),s)}
- if(x.ta){const n=$('tn1').value.trim().replace(/[\s　]+/g,'　').replace(/先生$/,'');if(!n){toast('先生の名前を入れてください',false);return}
+ if(x.ta){const n=tcl($('tn1').value);if(!n){toast('先生の名前を入れてください',false);return}
   if(T().some(t=>t.name===n||t.id===n)){toast(`${n}先生はもう登録されています`,false);return}
   return change(`${n}先生を追加しました`,()=>{DB['先生'].push({id:I.t[n]?nid('t'):n,name:n,sex:'',veh:'',off:'',memo:''})})}
+ if(x.trn){const t=I.t[x.trn];if(!t)return;cur={trn:t.id};
+  return D$(`<h3>${esc(t.name)}先生の名前を変える</h3><label>新しい名前（「先生」は付けずに）<input id="tn2" autocomplete="off" value="${esc(t.name)}"></label><p class="s">シフト表・連絡・空き探し・履歴など、アプリの全部の画面で変わります。患者さんの枠や、性別・移動手段はそのままです。元のシフト表の名前は変わりません。</p><div class="g"><button type="button" class="go" data-k="trnx">この名前に変える</button></div>`)}
  if(x.tr){const t=I.t[x.tr];if(!t)return;const q=DB['枠'].filter(s=>s.t===t.id&&live(s));
   if(q.length){toast(`${t.name}先生には、まだ${q.length}枠あります。先に枠を移すか、なくしてください`,false);return}
   cur={tr:t.id};return D$(`<h3>${esc(t.name)}先生を外しますか？</h3><p>シフト表・連絡・空き探しに出なくなります。しばらく休むだけなら、外さずに「お休み中」を押してください。</p><div class="g"><button type="button" class="go" data-k="trx">外す</button></div>`)}
@@ -979,6 +983,9 @@ document.addEventListener('click',e=>{
  case'add':{const p=I.p[$('op').value];if(!p){toast('患者さんを選んでください',false);return}const len=+$('le').value;if(clash(c,+$('st1').value,len))return;const X=xrRead('xr2',c,len);if(!X)return;
   const s=mkS(c,p.id),xs=X.map(q=>Object.assign({},s,{id:nid('s'),t:q.t,d:q.d,m:q.m}));change(`${p.name}様を${I.t[c.t].name}先生 ${W[c.d]} ${hm(s.m)}`+xs.map(q=>`、${I.t[q.t].name}先生 ${W[q.d]} ${hm(q.m)}`).join('')+`に入れました`,()=>{DB['枠'].push(s,...xs);u.hl=s.id;go(c.t,c.d)});break}
  case'away':{const a=+$('st1').value,l=+$('le').value;change(`${I.t[c.t].name}先生 ${W[c.d]} ${hm(a)}から${l}分を不在にしました`,()=>DB['不在'].push({id:nid('a'),t:c.t,d:c.d,a,b:a+l}));break}
+ case'trnx':{const t=I.t[c.trn];if(!t)break;const was=t.name,n=tcl($('tn2').value);if(!n){toast('先生の名前を入れてください',false);return}if(n===was){$('dg').close();return}
+  if(T().some(o=>o!==t&&(o.name===n||o.id===n))){toast(`${n}先生はもう登録されています`,false);return}
+  change(`${was}先生を${n}先生に変えました`,()=>{t.name=n;DB['履歴'].forEach(h=>{if(h.tn===was)h.tn=n});DB['過去'].forEach(r=>{const l=pastSl(r);if(l.some(s=>(s.tn||s.t)===was)){l.forEach(s=>{if((s.tn||s.t)===was)s.tn=n});r.s=JSON.stringify(l)}})},1);break}
  case'trx':{const t=I.t[c.tr];if(!t)break;change(`${t.name}先生を外しました`,()=>{{const g={};DB['枠'].filter(s=>s.t===t.id).forEach(s=>(g[s.p]=g[s.p]||[]).push(s));Object.keys(g).forEach(k=>I.p[k]&&bury(I.p[k],g[k],'終了'))}DB['先生']=DB['先生'].filter(o=>o.id!==t.id);DB['枠']=DB['枠'].filter(s=>s.t!==t.id);DB['不在']=DB['不在'].filter(a=>a.t!==t.id);DB['要確認']=DB['要確認'].filter(q=>q.t!==t.id);if(u.te===t.id)u.te=(T()[0]||{}).id||''});break}
  case'unaway':change('休み・不在をなくしました',()=>{DB['不在']=DB['不在'].filter(o=>o.id!==c.aw.id)});break;
  case'tm':{const t=I.t[u.te];cur={t};D$(`<h3>先生メモ（${esc(t.name)}先生）</h3><textarea id="tx" rows="9" aria-label="先生メモ" style="margin-top:8px">${esc(t.memo)}</textarea><div class="g"><button type="button" class="go" data-k="tmsv">保存する</button></div>`);break}
