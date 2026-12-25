@@ -275,13 +275,17 @@ const endGrp=s=>DB['枠'].filter(q=>q.p===s.p&&q.to===s.to&&ended(q));          
 const stOn=p=>!!p.st&&(!p.sf||p.sf<=today())&&(!p.se||p.se>=today());
 const stFut=p=>!!p.st&&!!p.sf&&p.sf>today()&&(!p.se||p.se>=p.sf);
 const stSet=p=>stOn(p)||stFut(p);
-const stLbl=p=>p.st+(p.sf||p.se?' '+(p.sf?md(p.sf):'')+'〜'+(p.se?md(p.se):''):'');
+const sFr=(f,t)=>md(f)+(f===t?'だけ':'から');
+const stLbl=p=>p.sf&&p.sf===p.se?`${p.st} ${md(p.sf)}だけ`:p.st+(p.sf||p.se?' '+(p.sf?md(p.sf):'')+'〜'+(p.se?md(p.se):''):'');
 const stTag=p=>stSet(p)&&(p.sf||p.se)&&!(p.sf&&p.se&&[p.sf,p.se].every(x=>new RegExp('(^|\\D)'+md(x)+'(?!\\d)').test(String(p.memo||'').normalize('NFKC'))))?stLbl(p):'';   // 取り込んだ休み（期間なし）は、元の表のメモに書いてあるので重ねない
 const restOn=s=>!!s.rest&&(!s.rs||s.rs<=today())&&(!s.re||s.re>=today());
 const restFut=s=>!!s.rest&&!!s.rs&&s.rs>today();
-const restLbl=s=>restOn(s)||restFut(s)?(s.rw||'休み')+(s.rs||s.re?' '+(s.rs?md(s.rs):'')+'〜'+(s.re?md(s.re):''):''):'';
+const restLbl=s=>restOn(s)||restFut(s)?(s.rw||'休み')+(s.rs&&s.rs===s.re?` ${md(s.rs)}だけ`:s.rs||s.re?' '+(s.rs?md(s.rs):'')+'〜'+(s.re?md(s.re):''):''):'';
 const restTag=s=>s.rw?restLbl(s):'';   // 取り込んだ休み（理由なし）は、元の表のメモに書いてあるので重ねない
-const resting=s=>!!(stOn(pat(s))||restOn(s));
+const inRg=(D,f,t)=>(!f||f<=D)&&(!t||t>=D);
+const restNow=s=>stOn(pat(s))||restOn(s);   // 今日、休みの期間の中か。⚠・枠数・再開した時の重なりは、こちらで見る（1日だけの休みで変わらないように）
+const stDay=(s,D=nxD(s.d))=>{const p=pat(s);return !!p.st&&inRg(D,p.sf,p.se)},restDay=(s,D=nxD(s.d))=>!!s.rest&&inRg(D,s.rs,s.re);
+const resting=s=>!s.vf&&(stDay(s)||restDay(s));
 const opened=s=>stOn(pat(s))&&!!pat(s).give;                // 休みの間、枠を空きに出している
 const nxD=d=>addDay2(today(),(d-(new Date().getDay()+6)%7+7)%7);
 const dOff=s=>{if(s.vf)return;const n=nxD(s.d);return DB['履歴'].find(r=>r.k==='休み'&&r.tn&&r.f===n&&r.t===n&&nk(r.name)===nk(pat(s).name)&&nearH(r,slH(s)))};
@@ -310,13 +314,13 @@ function tr(a,b,v){const p=I.l[a],q=I.l[b];if(a===b)return p&&p.kind==='f'?0:5;
 function tr2(a,b,v){if(a===b)return 0;const p=I.l[a],q=I.l[b];if(!p||!q||p.lat===''||q.lat==='')return null;return tr(a,b,v)}
 const sameDays=(a,b)=>(a.fr||'')<=(b.to||'9999')&&(b.fr||'')<=(a.to||'9999');
 const isKey=x=>[x.k,x.t.name,x.d,x.a.m,x.a.len,pat(x.a).name,pat(x.a).place,x.b.m,x.b.len,pat(x.b).name,pat(x.b).place].join('|');
-function issues(){const out=[];T().forEach(t=>{if(t.off)return;const v=vel(t);for(let d=0;d<6;d++){const l=slotsOf(t.id,d).filter(s=>!s.vf&&!resting(s));
+function issues(){const out=[];T().forEach(t=>{if(t.off)return;const v=vel(t);for(let d=0;d<6;d++){const l=slotsOf(t.id,d).filter(s=>!s.vf&&!restNow(s));
  l.forEach((a,i)=>{const ae=a.m+a.len;
   l.slice(i+1).forEach(b=>{if(sameDays(a,b)&&b.m<ae)out.push({k:'重',t,d,a,b})});
   const b=l.filter(q=>q!==a&&q.m>=ae&&sameDays(a,q)).sort((x,y)=>x.m-y.m)[0];if(!b)return;
   const pa=pat(a),pb=pat(b);if(pa.id&&pa.id===pb.id)return;const need=tr2(pa.place,pb.place,v);if(need===null)return;const gap=b.m-ae;
   if(gap<need)out.push({k:'移',t,d,a,b,need,gap})})}});
- const ins=DB['枠'].filter(s=>live(s)&&!resting(s)&&!opened(s)&&!/自費/.test(s.note||'')&&!pat(s).jh&&I.t[s.t]&&!I.t[s.t].off),g={};
+ const ins=DB['枠'].filter(s=>live(s)&&!restNow(s)&&!opened(s)&&!/自費/.test(s.note||'')&&!pat(s).jh&&I.t[s.t]&&!I.t[s.t].off),g={};
  ins.forEach(s=>{(g[s.p+'|'+s.d]=g[s.p+'|'+s.d]||[]).push(s)});
  Object.values(g).forEach(l=>{if(l.length<2)return;l.sort((x,y)=>x.m-y.m);l.forEach((a,i)=>l.slice(i+1).forEach(b=>{if(sameDays(a,b))out.push({k:'同',t:I.t[b.t],d:b.d,a,b})}))});
  const ok={};(DB['確認済み']||[]).forEach(o=>ok[o.key]=o);out.forEach(x=>{x.key=isKey(x);x.rec=ok[x.key]||null;x.ok=x.rec&&x.rec.ok?x.rec:null});return out}
@@ -636,10 +640,11 @@ function tight(t,h,l,place,len){const v=vel(t),p=l.filter(s=>s.m<h.m).reduce((a,
  if(awayOf(t.id,h.d).some(x=>h.m<x.b&&h.m+h.len>x.a))o.push('先生の不在の時間（黄色）');
  return{t:t.id,d:h.d,m:h.m,e:h.m,p,n,g,h:k,c:(g+k)/2+a+b+(len-L),L,tg:o}}
 const inTm=(m,i)=>!i||(i===1?m<720:m>=720);
-const rsEnd=s=>stOn(pat(s))?pat(s).se||'':s.re||'';
-const rsNow=s=>resting(s)&&!opened(s)&&!s.vf&&!(rsEnd(s)&&rsEnd(s)<nxD(s.d));   // 次に来る日より前に戻る方は、空きに数えない
+const rsEnd=s=>{const e=[stDay(s)?pat(s).se||'9':'',restDay(s)?s.re||'9':''].sort().pop();return e==='9'?'':e};
+const rsOne=s=>{const e=rsEnd(s);return !!e&&e<addDay2(nxD(s.d),7)};   // 休む訪問が次の1回だけなら「1日だけの空き」
+const rsNow=s=>resting(s)&&!opened(s)&&!dOff(s)&&!rsOne(s);
 function findDay(){const [a,b]=[DAY,[540,720],[780,1125]][u.t],n=new Date(),nm=Math.ceil((n.getHours()*60+n.getMinutes())/5)*5,mn=(l,k)=>l.map(k).filter(Boolean).sort()[0]||'';
- return T().filter(t=>!t.off&&(!u.x||t.sex===['','女','男'][u.x])).flatMap(t=>(u.d.length?u.d:[0,1,2,3,4,5]).flatMap(d=>{const L=slotsOf(t.id,d),R=L.filter(rsNow),O=L.filter(s=>!resting(s)&&dOff(s));
+ return T().filter(t=>!t.off&&(!u.x||t.sex===['','女','男'][u.x])).flatMap(t=>(u.d.length?u.d:[0,1,2,3,4,5]).flatMap(d=>{const L=slotsOf(t.id,d),R=L.filter(rsNow),O=L.filter(s=>!opened(s)&&(dOff(s)||(resting(s)&&rsOne(s))));
   const lf=(D,day)=>L.filter(s=>!D.includes(s)&&!opened(s)&&s.id!==u.mv&&!(day&&s.fr&&s.fr>day)),
    run=(D,need,lo,day)=>gaps(t,d,u.a,{a:lo,b,len:u.ln,mx:120,l:lf(D,day)}).flatMap(c=>need.flatMap(h=>{const m=Math.max(c.m,Math.ceil((h.m-u.ln+1)/5)*5),e=Math.min(c.e,Math.ceil((h.m+h.len)/5)*5-5);return m>e?[]:[{m,e}]}).sort((x,y)=>x.m-y.m).reduce((o,x)=>{const q=o[o.length-1];if(q&&x.m<=q.e+5)q.e=Math.max(q.e,x.e);else o.push(x);return o},[]).map(x=>{const H=D.filter(s=>x.m<s.m+s.len&&x.e+u.ln>s.m);return{...c,...x,day,end:day||mn(H,rsEnd),same:H.some(s=>pat(s).place===u.a),who:[...new Set(H.map(s=>pat(s).name))]}}));
   const run2=(D,need,lo,day)=>{const o=run(D,need,lo,day),l=lf(D,day);return o.concat(need.filter(h=>inTm(h.m,u.t)&&!(day===today()&&h.m<nm)&&!o.some(x=>x.m<h.m+h.len&&x.e+u.ln>h.m)).map(h=>({...tight(t,h,l,u.a,u.ln),day,end:day||rsEnd(h),same:pat(h).place===u.a,who:[pat(h).name]})))};
@@ -702,11 +707,11 @@ function drawStatus(){const A=DB['枠'].filter(s=>live(s)),by={};A.forEach(s=>(b
  +fold('o','お休み中',off.length+'名',off.length,()=>off.map(p=>line(esc(p.name)+'様',`${esc([stLbl(p),p.memo!==p.st?p.memo:''].filter(Boolean).join('　'))}<br>${(by[p.id]||[]).map(wh).join('、')||'枠なし'}${p.give?'<br>枠は空きに出しています':''}`,...toWk(p,'o'))).join(''))
  +(()=>{const X=fuPend(),n=X.filter(x=>!x.q).length;return !X.length?'':fold('fu','振替の予定',X.length+'件'+(n?`<b>探し中 ${n}件</b>`:''),X.length,()=>X.map(x=>line(esc(x.o[0].name)+'様',`${x.q?`<b>${dlb(x.q.f)} ${hm(x.q.m)}〜 ${esc(x.q.tn)}先生</b>`:'<b style="color:var(--red)">振替先を探し中</b>'}<br>元は ${dlb(x.od)} ${hm(x.o[0].m)} ${esc(x.o[0].tn)}先生`,`data-fu="op" data-fp="${esc(x.o[0].name)}" data-od="${x.od}"`,'開く')).join(''))})()
  +fold('r','一部の枠だけ休み',rs.length+'枠',rs.length,()=>rs.map(s=>line(esc(pat(s).name)+'様',[dOff(s)&&!restOn(s)?`<b>${dLbl(s.d)}だけ休み</b>`:'',restTag(s)&&esc(restTag(s)),wh(s)].filter(Boolean).join('<br>'),`data-js="${esc(s.id)}" data-jk="r"`,'表を見る')).join(''))
- +fold('c','変更予定',ch.length+fut.length+rf.length+'件',ch.length+fut.length+rf.length,()=>rf.map(s=>line(`${esc(pat(s).name)}様`,`${md(s.rs)}から${esc(restLbl(s))}（この枠だけ）　${wh(s)}`,`data-js="${esc(s.id)}" data-jk="c"`,'表を見る')).join('')+fut.map(p=>line(`${esc(p.name)}様`,`${md(p.sf)}から${esc(stLbl(p))}（全部の枠）`,...toWk(p,'f'))).join('')+ch.map(s=>line(`${esc(pat(s).name)}様`,`${s.fr&&s.fr>today()?md(s.fr)+'から':md(s.to)+'で最終'}　${wh(s)}`,`data-js="${esc(s.id)}" data-jk="c"`,'表を見る')).join(''))
+ +fold('c','変更予定',ch.length+fut.length+rf.length+'件',ch.length+fut.length+rf.length,()=>rf.map(s=>line(`${esc(pat(s).name)}様`,`${s.rs===s.re?'':md(s.rs)+'から'}${esc(restLbl(s))}（この枠だけ）　${wh(s)}`,`data-js="${esc(s.id)}" data-jk="c"`,'表を見る')).join('')+fut.map(p=>line(`${esc(p.name)}様`,`${p.sf===p.se?'':md(p.sf)+'から'}${esc(stLbl(p))}（全部の枠）`,...toWk(p,'f'))).join('')+ch.map(s=>line(`${esc(pat(s).name)}様`,`${s.fr&&s.fr>today()?md(s.fr)+'から':md(s.to)+'で最終'}　${wh(s)}`,`data-js="${esc(s.id)}" data-jk="c"`,'表を見る')).join(''))
  +fold('w','毎週ではない訪問',nt.length+'枠',nt.length,()=>nt.map(s=>line(`${esc(pat(s).name)}様`,`${esc(s.note)}　${wh(s)}`,`data-js="${esc(s.id)}" data-jk="w"`,'表を見る')).join(''))
  +fold('n','枠のない方',no.length+'名',no.length,()=>no.map(p=>line(esc(p.name)+'様',esc(p.place),`data-p="${esc(p.id)}"`,'開く')).join(''))
  +fold('h','過去の患者さん',hp+'名'+(hs?`・${hs}枠`:''),hp+hs,pastHtml)
- +fold('z','先生ごとの枠数',T().length+'名',T().length,()=>T().map(t=>{const q=A.filter(s=>s.t===t.id),r=q.filter(resting).length;return line(esc(t.name)+'先生',t.off?'お休み中の先生':`週${q.length-r}枠${r?`、ほかに休み${r}枠`:''}`,`data-z="${esc(t.id)}"`,'表を見る')}).join(''))
+ +fold('z','先生ごとの枠数',T().length+'名',T().length,()=>T().map(t=>{const q=A.filter(s=>s.t===t.id),r=q.filter(restNow).length;return line(esc(t.name)+'先生',t.off?'お休み中の先生':`週${q.length-r}枠${r?`、ほかに休み${r}枠`:''}`,`data-z="${esc(t.id)}"`,'表を見る')}).join(''))
  +noteHtml();$('v2').style.paddingBottom=''}
 function drawSet(){stay(drawSet2);drawStaff();drawAdmin()}
 function drawSet2(){const keep=['stf','adm'].map(i=>$(i)&&$('v4').contains($(i))?[...$(i).childNodes]:[]);$('v4').style.paddingBottom='';const no=T().filter(t=>!t.off&&(!t.sex||!t.veh)).length;
@@ -745,7 +750,7 @@ function pwOpen(){const w=cur.pw,p=cur.p,on=(v,x)=>`aria-pressed="${v===x}"`,who
  const one=w.sc==='one',wk=one?'この枠':'全部の枠';
  D$(`<h3>休む</h3>${who}${pwSc(w)}<label>理由</label><div class="g c4 stk">${PWK.map(k=>`<button type="button" data-pwk="${k}" ${on(w.k,k)}>${k}</button>`).join('')}</div>${w.k==='その他'?`<input id="pwy" class="why" type="text" placeholder="理由（骨折、風邪、体調不良など）" value="${esc(w.why||'')}">`:''}
   <label>いつから</label><div class="pd"><input id="pwf" type="date" value="${w.fr}"><button type="button" data-pwq="0" ${on(w.fr,today())}>今日</button><button type="button" data-pwq="1" ${on(w.fr,addDay2(today(),1))}>明日</button></div>
-  <label>いつまで</label><div class="pr2"><button type="button" data-pwm="未定" ${on(w.tm,'未定')}>未定</button><button type="button" data-pwm="日付" ${on(w.tm,'日付')}>日付を決める</button></div>${w.tm==='日付'?`<div class="pd pd1"><input id="pwt" type="date" value="${w.to||''}"></div><div class="ql">${[[7,'1週間'],[14,'2週間'],[30,'1か月']].map(([n,t])=>`<button type="button" data-pwp="${n}" ${on(w.to,addDay2(w.fr||today(),n))}>${t}</button>`).join('')}</div>`:''}
+  <label>いつまで</label><div class="pr2"><button type="button" data-pwm="未定" ${on(w.tm,'未定')}>未定</button><button type="button" data-pwm="日付" ${on(w.tm,'日付')}>日付を決める</button></div>${w.tm==='日付'?`<div class="pd pd1"><input id="pwt" type="date" value="${w.to||''}"></div><div class="ql">${[[0,'1日だけ'],[7,'1週間'],[14,'2週間'],[30,'1か月']].map(([n,t])=>`<button type="button" data-pwp="${n}" ${on(w.to,addDay2(w.fr||today(),n))}>${t}</button>`).join('')}</div>`:''}
   <p class="stn">${w.tm==='日付'&&w.to&&w.to<today()?'もう終わった期間なので、表の色は変えずに<b>「履歴」に残します。</b>':w.tm==='未定'?`この期間、${wk}を黄色にします。<b>未定なので、「再開する」を押すまで黄色のまま</b>です。`:`この期間、${wk}を黄色にします。<b>${w.to?md(w.to)+'が過ぎると、自動で元に戻ります。':'終わりの日を選んでください。'}</b>`}</p><div class="g"><button type="button" class="go" data-k="pws">${esc(w.k==='その他'?(w.why||'').trim()||'その他':w.k)}にする</button></div>`)}
 function fuPend(){const n=today(),g={};DB['履歴'].filter(r=>fuOff(r)&&r.f>=addDay2(n,-60)).forEach(r=>{const k=nk(r.name)+r.f;(g[k]=g[k]||{od:r.f,o:[]}).o.push(r)});
  return Object.values(g).map(x=>({...x,q:fuDst(x.o[0].name,x.od)})).filter(x=>x.q?x.od>=n||x.q.f>=n:x.od>=addDay2(n,-28)).sort((a,b)=>(a.q?1:0)-(b.q?1:0)||((a.q||a).f||a.od).localeCompare((b.q||b).f||b.od))}
@@ -879,13 +884,13 @@ const endDay=p=>{const l=DB['枠'].filter(x=>x.p===p.id&&live(x));if(!l.length){
 function openPatient(p,s,force){if(s&&ended(s)&&!force)return openEnded(p,s);cur={p,s};const l=DB['枠'].filter(x=>x.p===p.id&&(live(x)||ended(x))).sort((a,b)=>a.d-b.d||a.m-b.m),lv=l.filter(live),allEnd=l.length&&!lv.length;
  const pm=String(p.memo||'').replace(/\s*\n\s*/g,'・').trim(),mtS=s?((s.fr&&s.fr>today())||s.to?s.note:stat(s)):'',mtP=[stTag(p),pm].filter(Boolean).join('・');
  const mr=(k,a,b)=>`<button type="button" class="mr" data-k="${k}"><b>${a}</b><span>${b}</span><i>›</i></button>`,rl=s?restLbl(s):'',fq=s?(s.note.match(/隔週|月2回/)||['毎週'])[0]:'';
- const d1=s&&!stOn(p)&&!restOn(s)&&live(s)&&dDay(s).includes(s);
+ const d1=s&&!stOn(p)&&!restOn(s)&&!resting(s)&&live(s)&&dDay(s).includes(s);
  const fx=d1&&fuPend().find(x=>x.o.some(r=>r.name===p.name&&nearH(r,slH(s))));
  const iw=s&&WA.has(s.id)&&IS.find(x=>!x.ok&&(x.b.id===s.id||(x.k!=='移'&&x.a.id===s.id)));
  const o=l.filter(x=>!s||x.id!==s.id),tn=x=>esc((I.t[x.t]||{}).name);
- D$(`<h3>${esc(p.name)}様</h3>${s?`<button type="button" class="ptb" data-k="tme" aria-label="時間を変える"><span class="ptt">${W[s.d]} ${hm(s.m)}〜${hm(s.m+s.len)}</span><span class="pte">${tn(s)}先生</span><span class="ptc">時間を変える ›</span></button>`:''}${iw?`<button type="button" class="iw" data-iw="${esc(s.id)}">⚠ ${iwShort(iw)} ›</button>`:''}${s?chgLine(s,p):''}${rl&&!stOn(p)?`<p class="mt">この枠だけ休み：${esc(rl)}</p>`:''}${mtS?`<p class="mt">枠メモ：${esc(mtS)}</p>`:''}${mtP?`<p class="mt">患者さんメモ：${esc(mtP)}</p>`:''}<div class="ppr"><p class="pps">${esc(p.place)}${p.jh?'　<b class="jt">自費の方</b>':''}　${allEnd?`<b class="edb" style="color:#c62828">${md(endDay(p))}で終了</b>`:`${stOn(p)?`<b class="stb">${esc(stLbl(p))}</b>`:stFut(p)?`訪問中（${md(p.sf)}から${esc(p.st)}）`:'訪問中'}・週${lv.length}枠${endDay(p)?`・<b class="edb">${md(endDay(p))}で終了予定</b>`:''}`}</p>${d1?'':'<button type="button" data-k="hist">履歴</button>'}</div>${d1?`<div class="d1r">${fx?`<button type="button" class="fux" data-fu="op" data-od="${fx.od}">${fx.q?`振替 ${dlb(fx.q.f)}${hm(fx.q.m)}`:'振替先を探し中'} ›</button>`:`<button type="button" class="d1" data-k="d1" aria-pressed="${!!dOff(s)}">${dOff(s)?`${md(nxD(s.d))}の休みを取り消す`:`${nxD(s.d)===today()?'今日':dlb(nxD(s.d))}だけ休む`}</button><button type="button" data-fu="op">振替</button>`}<button type="button" data-k="hist">履歴</button></div>`:''}${stOn(p)&&p.se?`<p class="s" style="margin:0">${md(p.se)}が過ぎると、自動で元に戻ります</p>`:''}${o.length?`<p class="pho">${s?'ほかの枠':'枠'}</p><div class="sl">${o.map(x=>`<button type="button" class="jl" data-js="${esc(x.id)}"><span>${W[x.d]} ${hm(x.m)}〜${hm(x.m+x.len)}</span><span>${tn(x)}先生${[stat(x),stOn(p)?'':restLbl(x)].filter(Boolean).map(z=>'・'+esc(z)).join('')}</span><i>›</i></button>`).join('')}</div>`:''}
+ D$(`<h3>${esc(p.name)}様</h3>${s?`<button type="button" class="ptb" data-k="tme" aria-label="時間を変える"><span class="ptt">${W[s.d]} ${hm(s.m)}〜${hm(s.m+s.len)}</span><span class="pte">${tn(s)}先生</span><span class="ptc">時間を変える ›</span></button>`:''}${iw?`<button type="button" class="iw" data-iw="${esc(s.id)}">⚠ ${iwShort(iw)} ›</button>`:''}${s?chgLine(s,p):''}${rl&&!stOn(p)?`<p class="mt">この枠だけ休み：${esc(rl)}</p>`:''}${mtS?`<p class="mt">枠メモ：${esc(mtS)}</p>`:''}${mtP?`<p class="mt">患者さんメモ：${esc(mtP)}</p>`:''}<div class="ppr"><p class="pps">${esc(p.place)}${p.jh?'　<b class="jt">自費の方</b>':''}　${allEnd?`<b class="edb" style="color:#c62828">${md(endDay(p))}で終了</b>`:`${stOn(p)?`<b class="stb">${esc(stLbl(p))}</b>`:stFut(p)?`訪問中（${sFr(p.sf,p.se)}${esc(p.st)}）`:'訪問中'}・週${lv.length}枠${endDay(p)?`・<b class="edb">${md(endDay(p))}で終了予定</b>`:''}`}</p>${d1?'':'<button type="button" data-k="hist">履歴</button>'}</div>${d1?`<div class="d1r">${fx?`<button type="button" class="fux" data-fu="op" data-od="${fx.od}">${fx.q?`振替 ${dlb(fx.q.f)}${hm(fx.q.m)}`:'振替先を探し中'} ›</button>`:`<button type="button" class="d1" data-k="d1" aria-pressed="${!!dOff(s)}">${dOff(s)?`${md(nxD(s.d))}の休みを取り消す`:`${nxD(s.d)===today()?'今日':dlb(nxD(s.d))}だけ休む`}</button><button type="button" data-fu="op">振替</button>`}<button type="button" data-k="hist">履歴</button></div>`:''}${stOn(p)&&p.se?`<p class="s" style="margin:0">${md(p.se)}が過ぎると、自動で元に戻ります</p>`:''}${o.length?`<p class="pho">${s?'ほかの枠':'枠'}</p><div class="sl">${o.map(x=>`<button type="button" class="jl" data-js="${esc(x.id)}"><span>${W[x.d]} ${hm(x.m)}〜${hm(x.m+x.len)}</span><span>${tn(x)}先生${[stat(x),stOn(p)?'':restLbl(x)].filter(Boolean).map(z=>'・'+esc(z)).join('')}</span><i>›</i></button>`).join('')}</div>`:''}
  ${stOn(p)?'<div class="g"><button type="button" class="go" data-k="back">再開する（全部の枠）</button></div>':s&&restOn(s)?'<div class="g"><button type="button" class="go" data-k="rest0">再開する（この枠）</button></div>':''}
- ${d1?'':'<p class="pho">何をしますか</p>'}<div class="sl"${d1?' style="margin-top:4px"':''}>${s?mr('pick','移す','先生・曜日・時間'):''}${stOn(p)?mr('rest','お休み中','期間・休みの間の枠'):stFut(p)?mr('rest','休みの予定',md(p.sf)+'から'+esc(p.st)):rl?mr('rest',restOn(s)?'この枠は休み中':'この枠の休みの予定',esc(rl)):mr('rest','休む','入院・この枠だけ など')}${mr('fin','終了する',endDay(p)?md(endDay(p))+'で終了':s&&s.to?'この枠は'+md(s.to)+'まで':'この枠・全部の枠')}${s?mr('slw','回数・開始日',fq+(s.fr&&s.fr>today()?'・'+md(s.fr)+'から':'')):''}${mr('memos','メモ',s?'枠メモ・患者さんメモ':'患者さんメモ')}${mr('addm','枠を足す',s?'自費の延長・別の曜日':'別の曜日・先生')}${mr('edit','患者さんの情報','名前・場所・自費')}</div>`,1);$('dg').dataset.pw='1';u.pw0={pid:p.id,sid:s?s.id:'',f:force?1:0};u.pb=null}
+ ${d1?'':'<p class="pho">何をしますか</p>'}<div class="sl"${d1?' style="margin-top:4px"':''}>${s?mr('pick','移す','先生・曜日・時間'):''}${stOn(p)?mr('rest','お休み中','期間・休みの間の枠'):stFut(p)?mr('rest','休みの予定',sFr(p.sf,p.se)+esc(p.st)):rl?mr('rest',restOn(s)?'この枠は休み中':'この枠の休みの予定',esc(rl)):mr('rest','休む','入院・この枠だけ など')}${mr('fin','終了する',endDay(p)?md(endDay(p))+'で終了':s&&s.to?'この枠は'+md(s.to)+'まで':'この枠・全部の枠')}${s?mr('slw','回数・開始日',fq+(s.fr&&s.fr>today()?'・'+md(s.fr)+'から':'')):''}${mr('memos','メモ',s?'枠メモ・患者さんメモ':'患者さんメモ')}${mr('addm','枠を足す',s?'自費の延長・別の曜日':'別の曜日・先生')}${mr('edit','患者さんの情報','名前・場所・自費')}</div>`,1);$('dg').dataset.pw='1';u.pw0={pid:p.id,sid:s?s.id:'',f:force?1:0};u.pb=null}
 function openEnded(p,s){cur={p,s};const g=endGrp(s),tn=x=>esc((I.t[x.t]||{}).name),pm=String(p.memo||'').replace(/\s*\n\s*/g,'・').trim().split('／').filter(x=>x.replace(/\s/g,'')!==md(s.to)+'で終了').join('／'),nt=String(s.note||'').replace(/\s*\n\s*/g,'・').trim();
  D$(`<h3 style="color:#aaa">${esc(p.name)}様</h3><button type="button" class="edz" data-k="edon"><b>${W[s.d]} ${hm(s.m)}〜${hm(s.m+s.len)}</b>　${tn(s)}先生<br>${esc(p.place)}<span class="edm">${md(s.to)}で終了</span>${nt?`枠メモ：${esc(nt)}<br>`:''}${pm?`患者さんメモ：${esc(pm)}`:''}<span class="edh">押すと中身を開きます。終了日を消すと継続になります</span></button><div class="g"><button type="button" data-k="hist">履歴（担当の先生・お休み）</button><button type="button" data-k="edrm">この枠を空ける</button></div>`,1)}
 function pbBack(o){o=o||u.pb;u.pb=null;if(o&&o.h)return openHist(o.h);const p=o&&DB['患者'].find(q=>q.id===o.pid);if(!p){if($('dg').open)$('dg').close();return}
@@ -1011,7 +1016,7 @@ document.addEventListener('click',e=>{
   if(!fr){toast('いつからを選んでください',false);return}
   if(w.tm==='日付'&&!to){toast('いつまでの日付を選んでください',false);return}
   if(to&&to<fr){toast('いつまでが、いつからより前になっています',false);return}
-  const per=`${md(fr)}〜${to?md(to):'未定'}`,k=w.k==='その他'?(w.why||'').trim()||'その他':w.k;
+  const per=fr===to?`${md(fr)}だけ`:`${md(fr)}〜${to?md(to):'未定'}`,k=w.k==='その他'?(w.why||'').trim()||'その他':w.k;
   if(to&&to<today()){const s=w.sc==='one'?c.s:null,on=s?!!restLbl(s):stSet(p);if(!s&&on&&p.give){toast('先に「再開する」を押してください',false);return}
    change(`${p.name}様の${k}（${per}）を「履歴」に残しました`,()=>{if(on){if(s)s.rest=s.rw=s.rs=s.re='';else p.st=p.sf=p.se=''}DB['履歴'].push(mkH(p,'休み',fr,to,{txt:k,src:'h',...(s?slH(s):{})}))},1);break}
   if(w.sc==='one'){const s=c.s;change(`${p.name}様の${W[s.d]} ${hm(s.m)}の枠を${k}にしました（${per}）`,()=>{s.rest='1';s.rw=k;s.rs=fr;s.re=to})}
@@ -1024,7 +1029,7 @@ document.addEventListener('click',e=>{
  case'stop':{const h=u.mvh;u.mvh=null;if(h)vwBack(h);else{u.mv=null;draw()}const o=u.mvb;u.mvb=null;if(o)pbBack(o);break}
  case'pick':u.mvh=pwKeep();u.mv=c.s.id;u.mvb=u.pw0;if(I.l[c.p.place])u.a=c.p.place;u.zn=zone(I.l[u.a]);u.ln=[30,45,60].includes(c.s.len)?c.s.len:30;u.d=[];u.t=0;u.all=false;
   u.tab=1;u.hl=c.s.id;u.cg=null;u.sg=null;$('dg').close();draw();break;
- case'back':{const p=c.p,q=DB['枠'].filter(s=>s.p===p.id&&live(s)),z=q.filter(a=>DB['枠'].some(o=>o.p!==p.id&&live(o)&&!resting(o)&&o.t===a.t&&o.d===a.d&&o.m<a.m+a.len&&o.m+o.len>a.m));
+ case'back':{const p=c.p,q=DB['枠'].filter(s=>s.p===p.id&&live(s)),z=q.filter(a=>DB['枠'].some(o=>o.p!==p.id&&live(o)&&!restNow(o)&&o.t===a.t&&o.d===a.d&&o.m<a.m+a.len&&o.m+o.len>a.m));
   change(z.length&&p.give?`再開しました。別の方が入った${z.length}枠は外したので、移す先を探してください`:(stFut(p)?`${p.name}様の休みの予定を取り消しました`:`${p.name}様を再開しました`),()=>{p.st='';p.sf='';p.se='';p.memo=memoOn(p.memo);if(p.give){const i=z.map(s=>s.id);bury(p,z,'ほかの方が入った');DB['枠']=DB['枠'].filter(s=>!i.includes(s.id))}p.give=''});break}
  case'pqo':u.pqo=!u.pqo;$('pqb').hidden=!u.pqo;$('pqo').setAttribute('aria-expanded',u.pqo);if(u.pqo)$('pq').focus();fbUpd();break;
  case'fb':scrollTo({top:$('hd').getBoundingClientRect().top+scrollY-document.querySelector('nav').offsetHeight-4,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});break;
