@@ -123,6 +123,7 @@ body.t0 #trial{font-size:0;padding:5px 12px;margin-top:6px}body.t0 #trial::after
 #ps::placeholder{color:#aaa}
 #fh{position:fixed;z-index:4;overflow:hidden;background:var(--bg);border-bottom:1.5px solid var(--line);pointer-events:none}
 #fh>div{display:grid;gap:3px;padding:3px 0}#fh b{text-align:center;font-size:15px;white-space:nowrap;overflow:hidden}#fh.md b{font-size:12px}
+#wk>b .tnb,#fh b .tnb{display:block;width:100%;min-height:34px;padding:0;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;font-weight:700;white-space:nowrap;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px;text-decoration-color:#999;touch-action:manipulation}#fh .tnb{pointer-events:auto}#wk>b .tnb:active,#fh .tnb:active{background:#e4e4e4}
 #wk>b.cn,#fh b.cn{position:relative;z-index:2;background:var(--bg);text-align:left;overflow:hidden}#wk>b.cn{position:sticky;left:0;z-index:3}#wk>b.cn span,#fh b.cn span{display:block;font-size:15px;line-height:1.05;font-weight:900;color:#c62828;white-space:normal;word-break:break-all;padding-left:2px}
 .swc{position:absolute;overflow:hidden;pointer-events:none;z-index:3}.swc .swg{position:absolute;inset:0;background:var(--bg);box-shadow:0 0 12px #0003}.swc .swn{position:absolute;background:#111d;color:#fff;font-weight:900;font-size:15px;padding:6px 14px;border-radius:18px;white-space:nowrap}
 #v1 .scroll:has(#wk:not(.md)){overscroll-behavior-x:contain}
@@ -429,7 +430,7 @@ function fhUpd(){swbUpd();const fh=$('fh'),wk=$('wk'),sc=wk&&wk.closest('.scroll
  const top=document.querySelector('nav').getBoundingClientRect().bottom,h=wk.querySelector('b:nth-child(2)'),r=wk.getBoundingClientRect(),sr=sc.getBoundingClientRect();
  const show=h&&h.getBoundingClientRect().top<top&&r.bottom>top+60;fh.hidden=!show;if(!show)return;
  const in1=fh.firstElementChild;
- if(fh.dataset.k!==wk.dataset.k){fh.dataset.k=wk.dataset.k;in1.innerHTML=[...wk.querySelectorAll(':scope>b')].map(b=>b.outerHTML).join('')}
+ if(fh.dataset.k!==wk.dataset.k){fh.dataset.k=wk.dataset.k;in1.innerHTML=[...wk.querySelectorAll(':scope>b')].map(b=>b.outerHTML).join('');in1.querySelectorAll('button').forEach(b=>b.tabIndex=-1)}
  fh.classList.toggle('md',wk.classList.contains('md'));
  fh.style.top=top+'px';fh.style.left=sr.left+'px';fh.style.width=sc.clientWidth+'px';
  in1.style.width=wk.offsetWidth+'px';in1.style.paddingLeft=wk.style.paddingLeft;in1.style.paddingRight=wk.style.paddingRight;in1.style.gridTemplateColumns=getComputedStyle(wk).gridTemplateColumns;in1.style.transform=`translateX(${-sc.scrollLeft}px)`;
@@ -622,7 +623,7 @@ function fitWk(){const wk=$('wk'),sc=wk&&wk.closest('.scroll');if(!sc)return;doc
  wk.style.zoom='';if(!u.fit)return;const top=document.querySelector('nav').getBoundingClientRect().height,W=sc.clientWidth,H=innerHeight-top-8,z=Math.min(1,W/wk.scrollWidth,H/wk.offsetHeight);wk.style.zoom=z}
 function sgPos(l,g){const no=(a,b)=>!l.some(s=>s.m<b&&s.m+s.len>a);return no(g.a-13,g.a)?'up':no(g.b,g.b+13)?'dn':no(g.a,g.a+13)?'it':no(g.b-13,g.b)?'ib':'nn'}
 function fuNt(s){const o=dOff(s),n=nxD(s.d);if(!fuOff(o))return md(n)+'だけ休み';const q=fuDst(pat(s).name,n);return q?`${q.f===n&&q.tn===tnm(s)?hm(q.m)+'に':md(q.f)+(q.tn===tnm(s)?'に':' '+q.tn+'へ')}振替`:'振替先を探し中'}
-function wkBuild(t,col){const Y=m=>(m-540)*1.5+4,sl=c=>{const a=u.md?c.id:t.id,d=u.md?u.dd:c;return[...slotsOf(a,d),...DB['枠'].filter(s=>s.t===a&&s.d===d&&ended(s))]},lo=Math.min(540,...col.flatMap(sl).map(s=>s.m)),up=lo<540?` style="margin-top:${Math.ceil((540-lo)*1.5)}px"`:'';return (u.md?'<b></b>':`<b class="cn"><span style="font-size:${Math.min(15,Math.floor(32/Math.ceil([...t.name].length/2)))}px">${esc(t.name)}</span></b>`)+col.map(c=>`<b>${u.md?esc(c.name):W[c]}</b>`).join('')+`<div class="h"${up}>${up?`<i style="top:${Y(lo)}px">${hm(lo)}</i>`:''}${[9,10,11,12,13,14,15,16,17,18].map(h=>`<i style="top:${Y(h*60)}px">${h}時</i>`).join('')}</div>`+col.map(c=>{const ti=u.md?c:t,d=u.md?u.dd:c,l=sl(c).sort((a,b)=>a.m-b.m);let pe=0,side=0;
+function wkBuild(t,col){const Y=m=>(m-540)*1.5+4,sl=c=>{const a=u.md?c.id:t.id,d=u.md?u.dd:c;return[...slotsOf(a,d),...DB['枠'].filter(s=>s.t===a&&s.d===d&&ended(s))]},lo=Math.min(540,...col.flatMap(sl).map(s=>s.m)),up=lo<540?` style="margin-top:${Math.ceil((540-lo)*1.5)}px"`:'';return (u.md?'<b></b>':`<b class="cn"><span style="font-size:${Math.min(15,Math.floor(32/Math.ceil([...t.name].length/2)))}px">${esc(t.name)}</span></b>`)+col.map(c=>`<b>${!u.md?W[c]:u.mv||u.xp?esc(c.name):`<button type="button" class="tnb" data-tw="${esc(c.id)}" aria-label="${esc(c.name)}先生の1週間のシフトを見る">${esc(c.name)}</button>`}</b>`).join('')+`<div class="h"${up}>${up?`<i style="top:${Y(lo)}px">${hm(lo)}</i>`:''}${[9,10,11,12,13,14,15,16,17,18].map(h=>`<i style="top:${Y(h*60)}px">${h}時</i>`).join('')}</div>`+col.map(c=>{const ti=u.md?c:t,d=u.md?u.dd:c,l=sl(c).sort((a,b)=>a.m-b.m);let pe=0,side=0;
   const g=u.cg&&u.cg.d===d&&u.cg.w[ti.id],sg=u.sg&&u.sg.t===ti.id&&u.sg.d===d&&u.sg,qz=u.qz&&u.qz.t===ti.id&&u.qz.d===d&&u.qz;
   return `<div class="c"${up} data-t="${esc(ti.id)}" data-dd="${d}">${g?`<em class="cg" style="top:${Y(g[0])-4}px;height:${(Math.min(g[1],DAY[1])-g[0])*1.5}px"><span>連絡可</span></em>`:''}${sg?`<em class="cg sg${sg.day?' sd '+sgPos(l,sg):''}" style="top:${Y(sg.a)-4}px;height:${(sg.b-sg.a)*1.5}px"><span>${sg.day||'ここに入る'}</span></em>`:''}${qz?`<em class="cg qz" style="top:${Y(qz.m)-4}px;height:${Y(qz.m+30)-Y(qz.m)+8}px"><span>確認してほしいマス</span></em>`:''}${awayOf(ti.id,d).map(x=>`<u style="top:${Y(x.a)-4}px;height:${(x.b-x.a)*1.5}px"></u>`).join('')}${l.map((s,i)=>{const p=pat(s),nx=l[i+1],ov=s.m<pe;side=ov?1-side:0;const half=ov||(nx&&nx.m<s.m+s.len);pe=Math.max(pe,s.m+s.len);const jh=/自費/.test(s.note)&&!(s.fr&&s.fr>today())&&!s.to,jp=!jh&&!!p.jh,pm=String(p.memo||'').replace(/\s*\n\s*/g,'・').trim(),st0=stat(s),nt=jh?'':[!stOn(p)&&!ended(s)&&dOff(s)?fuNt(s):'',s.vf?md(s.vf.txt)+'の振替':'',st0,restTag(s),stTag(p),pm.split('／').filter(x=>x.replace(/\s/g,'')!==st0).join('／')].filter(Boolean).join('・');
    const pos=`left:${half&&side?50:0}%;width:${half?50:100}%`;
@@ -651,6 +652,10 @@ function ctr(el){const c=el.closest('.c'),sc=c&&c.closest('.scroll');if(!sc)retu
   if(i>0&&i<C.length-1){p.l=Math.max(0,-want);p.r=Math.max(0,want-mx)}
   u.cp=p;cpSet();sc.scrollLeft=want+p.l}
  vgo(el,el.getBoundingClientRect().height/2,innerHeight/2);fhUpd()}
+function twGo(id){if(!I.t[id]||!u.md||u.mv||u.xp)return;const C=()=>[...document.querySelectorAll('#wk .c')],a=C()[0],k=pwKeep();k.p=k.s=null;k.nm=1;if(k.up&&k.up.nm)k.up=k.up.up;
+ const y=scrollY,st=k.st,t0=a?a.getBoundingClientRect().top:0;if(u.sgk)sgEnd();u.cbk=k;u.md=0;u.te=id;u.hl='';u.sg=null;u.qz=null;draw();cbBar();
+ const c=C()[k.dd],sc=c&&c.closest('.scroll');if(!sc)return;const r=c.getBoundingClientRect();sc.scrollLeft+=r.left+r.width/2-document.documentElement.clientWidth/2;
+ scrollTo(0,y<5&&!st?0:scrollY+c.getBoundingClientRect().top+sc.scrollTop-t0-st);sc.scrollTop=st;if(st){const g=()=>c.getBoundingClientRect().top-t0;sc.scrollTop+=g();scrollBy(0,g())}fhUpd()}
 function teShow(){const c=[...document.querySelectorAll('#wk .c')].find(e=>e.dataset.t===u.te),sc=c&&c.closest('.scroll');if(!sc)return;const r=c.getBoundingClientRect();sc.scrollLeft+=r.left+r.width/2-document.documentElement.clientWidth/2;fhUpd()}
 function cpSet(){const wk=$('wk'),p=u.cp;if(p&&(p.te!==u.te||u.md||u.fit||u.tab!==1))u.cp=null;const o=u.cp||{l:0,r:0},sc=wk.closest('.scroll'),sl=sc.scrollLeft;
  wk.style.minWidth=wk.style.paddingLeft=wk.style.paddingRight='';if(o.l||o.r){const w=wk.offsetWidth;wk.style.minWidth=w+o.l+o.r+'px';wk.style.paddingLeft=o.l+'px';wk.style.paddingRight=o.r+'px'}
@@ -992,7 +997,8 @@ document.addEventListener('click',e=>{
   const h=u.hl&&document.querySelector(`#wk button[data-s="${CSS.escape(u.hl)}"]`);
   if(h)ctr(h);else if(!cgShow()){const c=document.querySelectorAll('#wk .c')[d];if(c){const sc=c.closest('.scroll');if(sc)sc.scrollLeft=Math.max(0,c.getBoundingClientRect().left-sc.getBoundingClientRect().left+sc.scrollLeft-40)}if(c)vgo(c,(Math.max(540,u.cm)-540)*1.5,120)}return}
  if(/^t\d$/.test(b.id)){if(u.tab===2&&b.id!=='t2')keep2(null);const back=b.id==='t2'&&u.tab!==2&&u.k2;u.tab=+b.id[1];u.hl='';u.cg=null;u.sg=null;u.qz=null;draw();if(back)back2();else{scrollTo(0,0);if(b.id==='t2')u.k2=null}return}
- if(x.g){const all=!u.md&&x.g==='1';u.md=+x.g;draw();if(all)teShow();return}
+ if(x.tw)return twGo(x.tw);
+ if(x.g){const all=!u.md&&x.g==='1';if(all&&u.cbk&&u.cbk.nm){const o=cbEnd().up;if(o){u.cbk=o;cbBar()}}u.md=+x.g;draw();if(all)teShow();return}
  if(x.zn){u.zn=+x.zn;u.all=false;return draw()}
  if(x.dt){u.ds=u.ds.includes(x.dt)?u.ds.filter(k=>k!==x.dt):[...u.ds,x.dt];u.all=false;return draw()}
  if(x.d){const i=+x.d;u.d=u.d.includes(i)?u.d.filter(k=>k!==i):[...u.d,i];u.all=false;return draw()}
