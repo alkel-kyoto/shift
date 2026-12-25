@@ -133,6 +133,8 @@ body.t0 #trial{font-size:0;padding:5px 12px;margin-top:6px}body.t0 #trial::after
 .nb{display:inline-block}.f .tn{display:inline-block}.f .fpl{grid-column:1/3;margin:0}.f .go{grid-column:3;grid-row:1/3}.f .ln{display:inline-block;margin-right:12px;text-wrap:balance}.f .ln i{font-style:normal;white-space:nowrap}p,.s{text-wrap:pretty}
 #dg .d1r{display:flex;gap:8px;margin-top:2px}#dg .d1r button{min-height:42px;height:42px;padding-top:0;padding-bottom:0}#dg .d1r~.sl .mr{min-height:42px;height:42px;padding-top:0;padding-bottom:0}#dg .d1r .d1{flex:1}#dg .d1{background:var(--yel);border-color:#8a6d00;color:var(--ink);font-weight:700}
 .fd{border:2px solid #8a6d00;border-radius:var(--r);padding:0 10px;margin:10px 0 16px;background:#fffdf0}.fd .f:last-child{border-bottom:0}.fdh,.fdh2{font-weight:900;font-size:16px;margin:10px 0 0}.fdd{display:inline-block;background:var(--yel);font-weight:700;padding:1px 6px;border-radius:4px;font-size:14px}.fdl{margin:8px 0 0;font-size:14px}.fdl+.f{padding-top:6px}
+#wk .c button.fu{background:#d5f0d9;border-color:#1b6e2f}
+.fus{margin:0;font-size:16px;line-height:1.5}.fur{border:2px solid var(--line);border-radius:var(--r);padding:8px 10px;margin:8px 0 0}.fur.on{border-color:#1b6e2f;background:#f0faf1}.fuw{color:#a33;font-weight:700;font-size:14px;margin:6px 0 0}.fuok{color:#1b6e2f;font-weight:700;font-size:14px;margin:6px 0 0}#dg .fud button b{display:block;font-size:11px;font-weight:400}#dg .fud button{min-height:44px}#dg .fut{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}#dg .fut button{padding:0 10px;min-height:40px;font-size:15px}#dg .fug{background:#1b6e2f;border-color:#1b6e2f;color:#fff}#dg .d1r button{white-space:nowrap}#dg .d1r .d1{font-size:15px;padding-left:4px;padding-right:4px;letter-spacing:-.3px}#dg .d1r .fux{background:#d5f0d9;border-color:#1b6e2f;flex:1;font-size:14px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
 #wk .c button.gv{background:#fff;border:1.5px dashed #b5b5b5;color:#b0b0b0}
 .c button.ed{background:#fafafa;border:1.5px solid #d6d6d6;color:#bdbdbd}.c button.ed small{color:#c4c4c4}.c button.ed .mi{color:#c62828;font-weight:700}
 #dg .edz{white-space:normal;overflow-wrap:anywhere;display:block;width:100%;text-align:left;background:#fafafa;border:1.5px solid #ddd;color:#b5b5b5;padding:10px 12px;margin:6px 0;font-weight:400}#dg .edz b{color:#a8a8a8;font-size:20px}#dg .edz .edm{display:block;color:#c62828;font-weight:900;font-size:17px;margin:4px 0}#dg .edz .edh{display:block;color:#888;font-size:13px;margin-top:6px}#wk .c button.gv *{color:#b0b0b0}
@@ -282,10 +284,22 @@ const restTag=s=>s.rw?restLbl(s):'';   // 取り込んだ休み（理由なし�
 const resting=s=>!!(stOn(pat(s))||restOn(s));
 const opened=s=>stOn(pat(s))&&!!pat(s).give;                // 休みの間、枠を空きに出している
 const nxD=d=>addDay2(today(),(d-(new Date().getDay()+6)%7+7)%7);
-const dOff=s=>{const n=nxD(s.d);return DB['履歴'].find(r=>r.k==='休み'&&r.tn&&r.f===n&&r.t===n&&nk(r.name)===nk(pat(s).name)&&nearH(r,slH(s)))};
+const dOff=s=>{if(s.vf)return;const n=nxD(s.d);return DB['履歴'].find(r=>r.k==='休み'&&r.tn&&r.f===n&&r.t===n&&nk(r.name)===nk(pat(s).name)&&nearH(r,slH(s)))};
 const dLbl=d=>{const n=nxD(d);return `${n===today()?'今日 ':''}${md(n)}（${W[d]}）`};
 const dDay=s=>DB['枠'].filter(q=>q.p===s.p&&q.d===s.d&&live(q)&&!(q.fr&&q.fr>nxD(q.d))&&!(q.to&&q.to<nxD(q.d)));   // 同じ日の枠（自費の延長など）はまとめて休みにする
-const slotsOf=(t,d)=>DB['枠'].filter(s=>s.t===t&&s.d===d&&live(s)).sort((a,b)=>a.m-b.m);
+const wdOf=D=>(new Date(D+'T00:00:00').getDay()+6)%7;
+const dlb=D=>`${md(D)}（${'月火水木金土日'[wdOf(D)]}）`;
+const fuDst=(name,od)=>DB['履歴'].find(r=>r.k==='振替'&&r.txt===od&&nk(r.name)===nk(name));
+const fuOff=r=>r.k==='休み'&&r.txt==='振替';
+const fuSlot=r=>{const t=T().find(t=>t.name===r.tn),p=DB['患者'].find(p=>nk(p.name)===nk(r.name));return t&&p?{id:'f:'+r.id,t:t.id,d:+r.d,m:+r.m,len:+r.len,p:p.id,note:'',rest:'',fr:'',to:'',nm:'',vf:r}:null};
+let fuC={};
+const fuList=()=>{const H=DB['履歴'],n=today();if(fuC.H!==H||fuC.l!==H.length||fuC.n!==n||fuC.t!==DB['先生'])fuC={H,l:H.length,n,t:DB['先生'],v:H.filter(r=>r.k==='振替'&&r.f>=n)};return fuC.v};
+function slotsAt(t,D,ig){const d=wdOf(D),off=DB['履歴'].filter(r=>r.k==='休み'&&r.tn&&r.f===D&&r.t===D);
+ const L=DB['枠'].filter(s=>{if(s.t!==t||s.d!==d||(s.fr&&s.fr>D)||(s.to&&s.to<D))return false;const p=pat(s);
+  if(p.st&&(!p.sf||p.sf<=D)&&(!p.se||p.se>=D))return false;if(s.rest&&(!s.rs||s.rs<=D)&&(!s.re||s.re>=D))return false;
+  if(ig&&ig.od===D&&s.p===ig.p)return false;return !off.some(r=>nk(r.name)===nk(p.name)&&nearH(r,slH(s)))});
+ fuList().filter(r=>r.f===D&&!(ig&&r.txt===ig.od&&nk(r.name)===nk(pat(ig).name))).map(fuSlot).forEach(s=>{if(s&&s.t===t)L.push(s)});return L.sort((a,b)=>a.m-b.m)}
+const slotsOf=(t,d)=>DB['枠'].filter(s=>s.t===t&&s.d===d&&live(s)).concat(fuList().filter(r=>+r.d===d&&r.f===nxD(d)).map(fuSlot).filter(s=>s&&s.t===t)).sort((a,b)=>a.m-b.m);
 const awayOf=(t,d)=>DB['不在'].filter(s=>s.t===t&&s.d===d).sort((a,b)=>a.a-b.a);
 const offDay=(t,d)=>awayOf(t,d).reduce((n,x)=>n+x.b-x.a,0)>=540;
 const vel=t=>VE[t.veh]||VE['電動自転車'];
@@ -296,7 +310,7 @@ function tr(a,b,v){const p=I.l[a],q=I.l[b];if(a===b)return p&&p.kind==='f'?0:5;
 function tr2(a,b,v){if(a===b)return 0;const p=I.l[a],q=I.l[b];if(!p||!q||p.lat===''||q.lat==='')return null;return tr(a,b,v)}
 const sameDays=(a,b)=>(a.fr||'')<=(b.to||'9999')&&(b.fr||'')<=(a.to||'9999');
 const isKey=x=>[x.k,x.t.name,x.d,x.a.m,x.a.len,pat(x.a).name,pat(x.a).place,x.b.m,x.b.len,pat(x.b).name,pat(x.b).place].join('|');
-function issues(){const out=[];T().forEach(t=>{if(t.off)return;const v=vel(t);for(let d=0;d<6;d++){const l=slotsOf(t.id,d).filter(s=>!resting(s));
+function issues(){const out=[];T().forEach(t=>{if(t.off)return;const v=vel(t);for(let d=0;d<6;d++){const l=slotsOf(t.id,d).filter(s=>!s.vf&&!resting(s));
  l.forEach((a,i)=>{const ae=a.m+a.len;
   l.slice(i+1).forEach(b=>{if(sameDays(a,b)&&b.m<ae)out.push({k:'重',t,d,a,b})});
   const b=l.filter(q=>q!==a&&q.m>=ae&&sameDays(a,q)).sort((x,y)=>x.m-y.m)[0];if(!b)return;
@@ -308,7 +322,7 @@ function issues(){const out=[];T().forEach(t=>{if(t.off)return;const v=vel(t);fo
  const ok={};(DB['確認済み']||[]).forEach(o=>ok[o.key]=o);out.forEach(x=>{x.key=isKey(x);x.rec=ok[x.key]||null;x.ok=x.rec&&x.rec.ok?x.rec:null});return out}
 const iwShort=x=>x.k==='重'?'ほかの枠と重なっています':x.k==='同'?'同じ日に同じ患者さんの枠がもう1つあります（保険では1日1回）':`前の枠から移動が間に合わない見込み（あと${x.need-x.gap}分）`;
 const isTxt=x=>x.k==='同'?`${W[x.d]}曜に${esc(pat(x.a).name)}様の枠が2つあります（${esc((I.t[x.a.t]||{}).name)}先生 ${hm(x.a.m)}〜 と ${esc((I.t[x.b.t]||{}).name)}先生 ${hm(x.b.m)}〜）。保険では同じ日に2回は行けません`:x.k==='重'?`${hm(x.b.m)}の枠が、${hm(x.a.m)}〜${hm(x.a.m+x.a.len)}の枠と重なっています`:`${hm(x.a.m+x.a.len)}に終わって${hm(x.b.m)}に始まりますが、移動に${x.need}分ほどかかる見込みです（あと${x.need-x.gap}分足りません）`;
-function gaps(t,d,place,o){const v=vel(t),out=[],off=awayOf(t.id,d),l=slotsOf(t.id,d).filter(s=>s.id!==o.skip&&!opened(s)&&!(o.day&&o.day.includes(s)));
+function gaps(t,d,place,o){const v=vel(t),out=[],off=awayOf(t.id,d),l=o.l||slotsOf(t.id,d).filter(s=>s.id!==o.skip&&!opened(s)&&!(o.day&&o.day.includes(s)));
  for(let i=0;i<=l.length;i++){const p=l.slice(0,i).reduce((a,q)=>a&&a.m+a.len>=q.m+q.len?a:q,null),n=l[i],g=p?tr(pat(p).place,place,v):0,h=n?tr(place,pat(n).place,v):0;if(g>o.mx||h>o.mx)continue;
   const lo=Math.max(o.a,p?p.m+p.len+g:DAY[0]),hi=Math.min(o.b,n?n.m-h:DAY[1])-o.len;let c=null;
   for(let m=Math.ceil(lo/5)*5;m<=hi;m+=5){if((m<780&&m+o.len>720)||off.some(x=>m<x.b&&m+o.len>x.a)){c=null;continue}
@@ -568,7 +582,7 @@ function draw(){if(!DB)return;IS=issues();WA=new Set(IS.filter(x=>!x.ok).flatMap
 function drawTable(){drawPS();const tl=T();$('md').innerHTML=btn(['先生ごと','曜日ごと（全員）'],'g',i=>i===u.md);
  $('sl').innerHTML=u.md?opt([...W].map((d,i)=>[String(i),d+'曜日']),String(u.dd)):opt(tl.map(t=>[t.id,t.name+'先生'+(t.off?'（お休み中）':'')]),u.te);
  const t=I.t[u.te],col=u.md?tl:[0,1,2,3,4,5];
- const cnt=(u.md?col.flatMap(x=>slotsOf(x.id,u.dd)):[0,1,2,3,4,5].flatMap(d=>slotsOf(u.te,d)));
+ const cnt=(u.md?col.flatMap(x=>slotsOf(x.id,u.dd)):[0,1,2,3,4,5].flatMap(d=>slotsOf(u.te,d))).filter(s=>!s.vf);
  $('ti').innerHTML=(u.md?`<b>${col.length}人・${cnt.length}枠</b>`:`<b>${esc(t.name)}先生　週${cnt.length}枠</b> <span class="s">${esc([t.sex&&t.sex+'性',t.veh||'移動手段未登録'].filter(Boolean).join('・'))}</span>`)+(u.sg&&!u.md&&u.sg.t===u.te?`<br><span class="s" style="color:var(--grn)">緑の枠：空き探しで見つけた、${esc(u.sg.place)}に入れられる時間</span>`:'')+(u.cg&&(u.md?u.cg.d===u.dd:1)?`<br><span class="s" style="color:var(--red)">赤い枠：${W[u.cg.d]} ${hm(u.cg.m)}に連絡がつきそうな時間</span>`:'')+` <button type="button" class="qm" data-k="help" aria-expanded="${!!u.help}" aria-label="使い方">？</button>`+(u.help?HELP:'')
  +(u.md?'':`<div class="tmm"><pre>${esc(t.memo)||''}</pre><button type="button" data-k="tm" class="tmb">先生メモ</button></div>`);
  const wk=$('wk');wk.classList.toggle('md',!!u.md);wk.style.gridTemplateColumns=`34px repeat(${col.length},minmax(${u.md?62:0}px,1fr))`;
@@ -578,12 +592,13 @@ try{u.fit=!!localStorage.getItem('fit')}catch(_){}addEventListener('resize',()=>
 function fitWk(){const wk=$('wk'),sc=wk&&wk.closest('.scroll');if(!sc)return;document.body.classList.toggle('fit',!!u.fit);if($('fit'))$('fit').setAttribute('aria-pressed',!!u.fit);
  wk.style.zoom='';if(!u.fit)return;const top=document.querySelector('nav').getBoundingClientRect().height,W=sc.clientWidth,H=innerHeight-top-8,z=Math.min(1,W/wk.scrollWidth,H/wk.offsetHeight);wk.style.zoom=z}
 function sgPos(l,g){const no=(a,b)=>!l.some(s=>s.m<b&&s.m+s.len>a);return no(g.a-13,g.a)?'up':no(g.b,g.b+13)?'dn':no(g.a,g.a+13)?'it':no(g.b-13,g.b)?'ib':'nn'}
+function fuNt(s){const o=dOff(s),n=nxD(s.d);if(!fuOff(o))return md(n)+'だけ休み';const q=fuDst(pat(s).name,n);return q?`${q.f===n&&q.tn===tnm(s)?hm(q.m)+'に':md(q.f)+(q.tn===tnm(s)?'に':' '+q.tn+'へ')}振替`:'振替先を探し中'}
 function wkBuild(t,col){const Y=m=>(m-540)*1.5+4,sl=c=>{const a=u.md?c.id:t.id,d=u.md?u.dd:c;return[...slotsOf(a,d),...DB['枠'].filter(s=>s.t===a&&s.d===d&&ended(s))]},lo=Math.min(540,...col.flatMap(sl).map(s=>s.m)),up=lo<540?` style="margin-top:${Math.ceil((540-lo)*1.5)}px"`:'';return (u.md?'<b></b>':`<b class="cn"><span style="font-size:${Math.min(15,Math.floor(32/Math.ceil([...t.name].length/2)))}px">${esc(t.name)}</span></b>`)+col.map(c=>`<b>${u.md?esc(c.name):W[c]}</b>`).join('')+`<div class="h"${up}>${up?`<i style="top:${Y(lo)}px">${hm(lo)}</i>`:''}${[9,10,11,12,13,14,15,16,17,18].map(h=>`<i style="top:${Y(h*60)}px">${h}時</i>`).join('')}</div>`+col.map(c=>{const ti=u.md?c:t,d=u.md?u.dd:c,l=sl(c).sort((a,b)=>a.m-b.m);let pe=0,side=0;
   const g=u.cg&&u.cg.d===d&&u.cg.w[ti.id],sg=u.sg&&u.sg.t===ti.id&&u.sg.d===d&&u.sg,qz=u.qz&&u.qz.t===ti.id&&u.qz.d===d&&u.qz;
-  return `<div class="c"${up} data-t="${esc(ti.id)}" data-dd="${d}">${g?`<em class="cg" style="top:${Y(g[0])-4}px;height:${(Math.min(g[1],DAY[1])-g[0])*1.5}px"><span>連絡可</span></em>`:''}${sg?`<em class="cg sg${sg.day?' sd '+sgPos(l,sg):''}" style="top:${Y(sg.a)-4}px;height:${(sg.b-sg.a)*1.5}px"><span>${sg.day?md(sg.day)+'だけ空き':'ここに入る'}</span></em>`:''}${qz?`<em class="cg qz" style="top:${Y(qz.m)-4}px;height:${Y(qz.m+30)-Y(qz.m)+8}px"><span>確認してほしいマス</span></em>`:''}${awayOf(ti.id,d).map(x=>`<u style="top:${Y(x.a)-4}px;height:${(x.b-x.a)*1.5}px"></u>`).join('')}${l.map((s,i)=>{const p=pat(s),nx=l[i+1],ov=s.m<pe;side=ov?1-side:0;const half=ov||(nx&&nx.m<s.m+s.len);pe=Math.max(pe,s.m+s.len);const jh=/自費/.test(s.note)&&!(s.fr&&s.fr>today())&&!s.to,jp=!jh&&!!p.jh,pm=String(p.memo||'').replace(/\s*\n\s*/g,'・').trim(),st0=stat(s),nt=jh?'':[!stOn(p)&&!ended(s)&&dOff(s)?md(nxD(s.d))+'だけ休み':'',st0,restTag(s),stTag(p),pm.split('／').filter(x=>x.replace(/\s/g,'')!==st0).join('／')].filter(Boolean).join('・');
+  return `<div class="c"${up} data-t="${esc(ti.id)}" data-dd="${d}">${g?`<em class="cg" style="top:${Y(g[0])-4}px;height:${(Math.min(g[1],DAY[1])-g[0])*1.5}px"><span>連絡可</span></em>`:''}${sg?`<em class="cg sg${sg.day?' sd '+sgPos(l,sg):''}" style="top:${Y(sg.a)-4}px;height:${(sg.b-sg.a)*1.5}px"><span>${sg.day?md(sg.day)+'だけ空き':'ここに入る'}</span></em>`:''}${qz?`<em class="cg qz" style="top:${Y(qz.m)-4}px;height:${Y(qz.m+30)-Y(qz.m)+8}px"><span>確認してほしいマス</span></em>`:''}${awayOf(ti.id,d).map(x=>`<u style="top:${Y(x.a)-4}px;height:${(x.b-x.a)*1.5}px"></u>`).join('')}${l.map((s,i)=>{const p=pat(s),nx=l[i+1],ov=s.m<pe;side=ov?1-side:0;const half=ov||(nx&&nx.m<s.m+s.len);pe=Math.max(pe,s.m+s.len);const jh=/自費/.test(s.note)&&!(s.fr&&s.fr>today())&&!s.to,jp=!jh&&!!p.jh,pm=String(p.memo||'').replace(/\s*\n\s*/g,'・').trim(),st0=stat(s),nt=jh?'':[!stOn(p)&&!ended(s)&&dOff(s)?fuNt(s):'',s.vf?md(s.vf.txt)+'の振替':'',st0,restTag(s),stTag(p),pm.split('／').filter(x=>x.replace(/\s/g,'')!==st0).join('／')].filter(Boolean).join('・');
    const pos=`left:${half&&side?50:0}%;width:${half?50:100}%`;
    const wa=WA.has(s.id),m4=nt&&(jh?s.note:p.place+(jp?'・自費':'')).length>7,two=!!nt&&s.len>=30&&(nt.split('・').filter(Boolean).length>1||nt.length>8);
-   return `<button type="button" class="${m4||two?'m4 ':''}${two?'two ':''}${two&&!m4?'tw0 ':''}${ended(s)?'ed':opened(s)?'gv':resting(s)||dOff(s)?'y':(s.fr&&s.fr>today())||s.to?'bl':jh||jp?'jh':ti.off?'o':''} ${s.id===u.hl?'n':''}${wa?' wa':''}" style="top:${Y(s.m)}px;height:${Math.max(20,s.len*1.5-2)}px;${pos}" data-s="${esc(s.id)}" aria-label="${esc(p.name)}様 ${W[d]} ${hm(s.m)} ${esc(p.place)} ${esc(stSet(p)?stLbl(p):'')} ${jp?'自費':''} ${esc(jh?s.note:nt)}"><small>${jh?'<b class="jt">'+esc(s.note)+'</b>':esc(p.place)+(jp?'・<b class="jt">自費</b>':'')}</small>${esc(p.name.replace('　',' '))}${nt?mih(nt,two):''}</button>`}).join('')}</div>`}).join('')}
+   return `<button type="button" class="${m4||two?'m4 ':''}${two?'two ':''}${two&&!m4?'tw0 ':''}${s.vf?'fu':ended(s)?'ed':opened(s)?'gv':resting(s)||dOff(s)?'y':(s.fr&&s.fr>today())||s.to?'bl':jh||jp?'jh':ti.off?'o':''} ${s.id===u.hl?'n':''}${wa?' wa':''}" style="top:${Y(s.m)}px;height:${Math.max(20,s.len*1.5-2)}px;${pos}" data-s="${esc(s.id)}" aria-label="${esc(p.name)}様 ${W[d]} ${hm(s.m)} ${esc(p.place)} ${esc(stSet(p)?stLbl(p):'')} ${jp?'自費':''} ${esc(jh?s.note:nt)}"><small>${jh?'<b class="jt">'+esc(s.note)+'</b>':esc(p.place)+(jp?'・<b class="jt">自費</b>':'')}</small>${esc(p.name.replace('　',' '))}${nt?mih(nt,two):''}</button>`}).join('')}</div>`}).join('')}
 function drawNow(){const wk=$('wk');if(!wk)return;wk.querySelectorAll('.nowl,.nowh').forEach(e=>e.remove());wk.querySelectorAll('.today').forEach(e=>e.classList.remove('today'));
  const n=new Date(),d=(n.getDay()+6)%7,m=n.getHours()*60+n.getMinutes();if(d>5)return;const cs=[...wk.querySelectorAll('.c')];
  if(!u.md)cs.forEach(c=>{if(+c.dataset.dd===d)c.classList.add('today')});
@@ -615,7 +630,7 @@ const HELP='<p class="s hp">名前を押すと変更、空いた所を押すと�
 function find(){const [a,b]=[DAY,[540,720],[780,1125]][u.t];return T().filter(t=>!t.off&&(!u.x||t.sex===['','女','男'][u.x])).flatMap(t=>(u.d.length?u.d:[0,1,2,3,4,5]).flatMap(d=>gaps(t,d,u.a,{a,b,len:u.ln,mx:20,skip:u.mv}))).sort((x,y)=>x.c-y.c||x.d-y.d||x.m-y.m)}
 function findDay(){const [a,b]=[DAY,[540,720],[780,1125]][u.t],n=new Date(),nm=Math.ceil((n.getHours()*60+n.getMinutes())/5)*5;
  return T().filter(t=>!t.off&&(!u.x||t.sex===['','女','男'][u.x])).flatMap(t=>(u.d.length?u.d:[0,1,2,3,4,5]).flatMap(d=>{const D=slotsOf(t.id,d).filter(s=>!resting(s)&&dOff(s));if(!D.length)return[];const lo=nxD(d)===today()?Math.max(a,nm):a;
-  return gaps(t,d,u.a,{a:lo,b,len:u.ln,mx:20,skip:u.mv,day:D}).flatMap(c=>{const H=D.filter(s=>c.m<s.m+s.len&&c.e+u.ln>s.m);if(!H.length)return[];
+  return gaps(t,d,u.a,{a:lo,b,len:u.ln,mx:120,skip:u.mv,day:D}).flatMap(c=>{const H=D.filter(s=>c.m<s.m+s.len&&c.e+u.ln>s.m);if(!H.length)return[];
    const m=Math.max(c.m,Math.min(...H.map(s=>s.m))-u.ln+5),e=Math.min(c.e,Math.max(...H.map(s=>s.m+s.len))-5);return m>e?[]:[{...c,m,e,day:nxD(d),who:[...new Set(H.map(s=>pat(s).name))]}]})})).sort((x,y)=>x.day<y.day?-1:x.day>y.day?1:x.c-y.c||x.m-y.m)}
 const plT=(p,w)=>{const c=[...String(p)];return esc(c.slice(0,-2).join(''))+'<i>'+esc(c.slice(-2).join(''))+w+'</i>'};
 const fpn=f=>!f.p&&!f.n?'<span class="ln">前後の訪問なし</span>':`<span class="ln">${f.p?`前の${plT(pat(f.p).place,'から'+f.g+'分')}`:'前の訪問なし'}</span><span class="ln">${f.n?`次の${plT(pat(f.n).place,'へ'+f.h+'分')}`:'後の訪問なし'}</span>`;
@@ -662,7 +677,7 @@ function noteHtml(){
   +sec('a',noteKinds(),'枠メモの種類','多い順です。日付・時刻・お名前だけが違うメモは、「◯」にして1つにまとめています。押すと、その枠が出ます。')}
 function drawStatus(){const A=DB['枠'].filter(s=>live(s)),by={};A.forEach(s=>(by[s.p]=by[s.p]||[]).push(s));Object.values(by).forEach(l=>l.sort((a,b)=>a.d-b.d||a.m-b.m));
  const toWk=(p,k)=>(by[p.id]||[]).length?[`data-js="${esc(by[p.id][0].id)}" data-jk="${k}"`,'表を見る']:[`data-p="${esc(p.id)}"`,'開く'];
- const off=DB['患者'].filter(stOn),fut=DB['患者'].filter(stFut),rs=A.filter(s=>(restOn(s)||dOff(s))&&!stOn(pat(s))),rf=A.filter(restFut),ch=A.filter(s=>(s.fr&&s.fr>today())||s.to).sort((a,b)=>(a.fr||a.to)<(b.fr||b.to)?-1:1),nt=A.filter(s=>s.note&&/隔週|月\d回|第/.test(s.note)),ep=endedP(),es=new Set(ep.map(x=>x.p.id)),no=DB['患者'].filter(p=>!by[p.id]&&!es.has(p.id)),hp=ep.length+DB['過去'].filter(r=>r.all).length,hs=DB['過去'].filter(r=>!r.all).length,Q=DB['要確認'].filter(q=>!q.ok),QD=DB['要確認'].filter(q=>q.ok);
+ const off=DB['患者'].filter(stOn),fut=DB['患者'].filter(stFut),rs=A.filter(s=>(restOn(s)||(dOff(s)&&!fuOff(dOff(s))))&&!stOn(pat(s))),rf=A.filter(restFut),ch=A.filter(s=>(s.fr&&s.fr>today())||s.to).sort((a,b)=>(a.fr||a.to)<(b.fr||b.to)?-1:1),nt=A.filter(s=>s.note&&/隔週|月\d回|第/.test(s.note)),ep=endedP(),es=new Set(ep.map(x=>x.p.id)),no=DB['患者'].filter(p=>!by[p.id]&&!es.has(p.id)),hp=ep.length+DB['過去'].filter(r=>r.all).length,hs=DB['過去'].filter(r=>!r.all).length,Q=DB['要確認'].filter(q=>!q.ok),QD=DB['要確認'].filter(q=>q.ok);
  const to=Object.fromEntries(T().map((t,i)=>[t.id,i])),ord=(t,d,m)=>[to[t]??999,d,m],cmp=(a,b)=>{for(let i=0;i<3;i++)if(a.o[i]!==b.o[i])return a.o[i]-b.o[i];return 0};
  const items=done=>[...(done?QD:Q).map(q=>({o:ord(q.t,q.d,q.m),h:qline(q,done)})),...IS.filter(x=>!!x.ok===done).map(x=>({o:ord(x.t.id,x.d,x.b.m),h:iline(x,done)}))].sort(cmp).map(x=>x.h).join('');
  const nN=Q.length+IS.filter(x=>!x.ok).length,nO=QD.length+IS.filter(x=>x.ok).length;
@@ -670,6 +685,7 @@ function drawStatus(){const A=DB['枠'].filter(s=>live(s)),by={};A.forEach(s=>(b
  +fold('q','⚠ 確認してほしい所',nN+'件',nN+nO,()=>(nN?'<p class="s">取り込みで置き場所に迷ったマスと、重なっている・移動が間に合わない見込みの枠です（移動の時間は地図からの見積もり）。問題なければ「確認した」を押してください。</p>'+items(false):'')
   +(nO?`<button type="button" class="lk qd" data-k="qd" aria-expanded="${!!u.qd}"><b>確認済み ${nO}件 ${u.qd?'▲':'▼'}</b></button>`+(u.qd?items(true):''):''))
  +fold('o','お休み中',off.length+'名',off.length,()=>off.map(p=>line(esc(p.name)+'様',`${esc([stLbl(p),p.memo!==p.st?p.memo:''].filter(Boolean).join('　'))}<br>${(by[p.id]||[]).map(wh).join('、')||'枠なし'}${p.give?'<br>枠は空きに出しています':''}`,...toWk(p,'o'))).join(''))
+ +(()=>{const X=fuPend(),n=X.filter(x=>!x.q).length;return !X.length?'':fold('fu','振替の予定',X.length+'件'+(n?`<b>探し中 ${n}件</b>`:''),X.length,()=>X.map(x=>line(esc(x.o[0].name)+'様',`${x.q?`<b>${dlb(x.q.f)} ${hm(x.q.m)}〜 ${esc(x.q.tn)}先生</b>`:'<b style="color:var(--red)">振替先を探し中</b>'}<br>元は ${dlb(x.od)} ${hm(x.o[0].m)} ${esc(x.o[0].tn)}先生`,`data-fu="op" data-fp="${esc(x.o[0].name)}" data-od="${x.od}"`,'開く')).join(''))})()
  +fold('r','一部の枠だけ休み',rs.length+'枠',rs.length,()=>rs.map(s=>line(esc(pat(s).name)+'様',[dOff(s)&&!restOn(s)?`<b>${dLbl(s.d)}だけ休み</b>`:'',restTag(s)&&esc(restTag(s)),wh(s)].filter(Boolean).join('<br>'),`data-js="${esc(s.id)}" data-jk="r"`,'表を見る')).join(''))
  +fold('c','変更予定',ch.length+fut.length+rf.length+'件',ch.length+fut.length+rf.length,()=>rf.map(s=>line(`${esc(pat(s).name)}様`,`${md(s.rs)}から${esc(restLbl(s))}（この枠だけ）　${wh(s)}`,`data-js="${esc(s.id)}" data-jk="c"`,'表を見る')).join('')+fut.map(p=>line(`${esc(p.name)}様`,`${md(p.sf)}から${esc(stLbl(p))}（全部の枠）`,...toWk(p,'f'))).join('')+ch.map(s=>line(`${esc(pat(s).name)}様`,`${s.fr&&s.fr>today()?md(s.fr)+'から':md(s.to)+'で最終'}　${wh(s)}`,`data-js="${esc(s.id)}" data-jk="c"`,'表を見る')).join(''))
  +fold('w','毎週ではない訪問',nt.length+'枠',nt.length,()=>nt.map(s=>line(`${esc(pat(s).name)}様`,`${esc(s.note)}　${wh(s)}`,`data-js="${esc(s.id)}" data-jk="w"`,'表を見る')).join(''))
@@ -716,6 +732,51 @@ function pwOpen(){const w=cur.pw,p=cur.p,on=(v,x)=>`aria-pressed="${v===x}"`,who
   <label>いつから</label><div class="pd"><input id="pwf" type="date" value="${w.fr}"><button type="button" data-pwq="0" ${on(w.fr,today())}>今日</button><button type="button" data-pwq="1" ${on(w.fr,addDay2(today(),1))}>明日</button></div>
   <label>いつまで</label><div class="pr2"><button type="button" data-pwm="未定" ${on(w.tm,'未定')}>未定</button><button type="button" data-pwm="日付" ${on(w.tm,'日付')}>日付を決める</button></div>${w.tm==='日付'?`<div class="pd pd1"><input id="pwt" type="date" value="${w.to||''}"></div><div class="ql">${[[7,'1週間'],[14,'2週間'],[30,'1か月']].map(([n,t])=>`<button type="button" data-pwp="${n}" ${on(w.to,addDay2(w.fr||today(),n))}>${t}</button>`).join('')}</div>`:''}
   <p class="stn">${w.tm==='日付'&&w.to&&w.to<today()?'もう終わった期間なので、表の色は変えずに<b>「履歴」に残します。</b>':w.tm==='未定'?`この期間、${wk}を黄色にします。<b>未定なので、「再開する」を押すまで黄色のまま</b>です。`:`この期間、${wk}を黄色にします。<b>${w.to?md(w.to)+'が過ぎると、自動で元に戻ります。':'終わりの日を選んでください。'}</b>`}</p><div class="g"><button type="button" class="go" data-k="pws">${esc(w.k==='その他'?(w.why||'').trim()||'その他':w.k)}にする</button></div>`)}
+function fuPend(){const n=today(),g={};DB['履歴'].filter(r=>fuOff(r)&&r.f>=addDay2(n,-60)).forEach(r=>{const k=nk(r.name)+r.f;(g[k]=g[k]||{od:r.f,o:[]}).o.push(r)});
+ return Object.values(g).map(x=>({...x,q:fuDst(x.o[0].name,x.od)})).filter(x=>x.q?x.od>=n||x.q.f>=n:x.od>=addDay2(n,-28)).sort((a,b)=>(a.q?1:0)-(b.q?1:0)||((a.q||a).f||a.od).localeCompare((b.q||b).f||b.od))}
+const fuSrc=(s,od)=>DB['枠'].filter(q=>q.p===s.p&&q.d===s.d&&!(q.fr&&q.fr>od)&&!(q.to&&q.to<od));
+function fuOpen(name,s,od){const p=DB['患者'].find(q=>nk(q.name)===nk(name));if(!p)return;
+ const o=od&&DB['履歴'].find(r=>fuOff(r)&&r.f===od&&nk(r.name)===nk(name));
+ if(!s&&o){const t=T().find(t=>t.name===o.tn);s=DB['枠'].find(q=>q.p===p.id&&nearH(slH(q),o))||{id:'',t:t?t.id:'',d:+o.d,m:+o.m,len:+o.len,p:p.id,note:''}}
+ if(!s)return;od=od||nxD(s.d);const q=fuDst(p.name,od),L=fuSrc(s,od).filter(x=>x.t===s.t),len=q?+q.len:L.reduce((a,x)=>a+ +x.len,0)||s.len,qt=q&&T().find(t=>t.name===q.tn);
+ cur={p,s,fu:{od,len,has:!!o,q,mode:q?(qt&&qt.id===s.t?'same':'other'):'',D:q?q.f:'',m:q?+q.m:null,t:qt?qt.id:'',ds:[],tm:0,x:0,more:0,all:0}};fuDraw()}
+const fuA=D=>{const n=new Date();return D===today()?Math.ceil((n.getHours()*60+n.getMinutes())/5)*5:DAY[0]};
+const fuOwn=(D,w)=>DB['枠'].some(s=>s.p===cur.p.id&&s.d===wdOf(D)&&D!==w.od&&!(s.fr&&s.fr>D)&&!(s.to&&s.to<D)&&!DB['履歴'].some(r=>r.k==='休み'&&r.tn&&r.f===D&&nk(r.name)===nk(cur.p.name)));
+function fuGaps(t,D,w,mx){const ig={p:cur.p.id,od:w.od},lim=[DAY,[540,720],[780,1125]][mx?w.tm:0];return gaps(t,wdOf(D),cur.p.place,{a:Math.max(lim[0],fuA(D)),b:lim[1],len:w.len,mx:mx||120,l:slotsAt(t.id,D,ig)}).map(g=>({...g,D}))}
+function fuChk(t,D,m,w){const l=slotsAt(t.id,D,{p:cur.p.id,od:w.od}),v=vel(t),h=l.find(s=>m<s.m+s.len&&m+w.len>s.m);if(h)return{ng:`${hm(h.m)}〜${hm(h.m+h.len)} の ${pat(h).name}様と重なります`};const o=[];
+ const a=l.filter(s=>s.m+s.len<=m).pop(),b=l.find(s=>s.m>=m+w.len);
+ if(a){const g=tr(pat(a).place,cur.p.place,v)-(m-a.m-a.len);if(g>0)o.push(`前の${pat(a).place}からの移動が、${g}分足りない見込みです`)}
+ if(b){const g=tr(cur.p.place,pat(b).place,v)-(b.m-m-w.len);if(g>0)o.push(`次の${pat(b).place}への移動が、${g}分足りない見込みです`)}
+ if(awayOf(t.id,wdOf(D)).some(x=>m<x.b&&m+w.len>x.a))o.push('先生の休み・不在の時間です');if(fuOwn(D,w))o.push('この日は、もともと訪問がある日です（保険では1日1回）');return{w:o}}
+function fuFind(w){const n=today(),days=w.ds.length?w.ds:fuDays(w);return T().filter(t=>!t.off&&t.id!==cur.s.t&&(!w.x||t.sex===['','女','男'][w.x])).flatMap(t=>days.filter(D=>!fuOwn(D,w)).flatMap(D=>fuGaps(t,D,w,60))).sort((a,b)=>a.c-b.c||(a.D<b.D?-1:a.D>b.D?1:a.m-b.m))}
+const fuDays=w=>{const o=[],n=today();for(let i=0;i<14*(1+w.more);i++){const D=addDay2(n,i);if(wdOf(D)<6)o.push(D)}return o};
+let FU=[];
+function fuDraw(){const w=cur.fu,p=cur.p,s=cur.s,dg=$('dg'),y=dg.open&&dg.querySelector('.fuh')?dg.scrollTop:0,P=(v,x)=>`aria-pressed="${v===x}"`,st=I.t[s.t],n0=nxD(s.d);
+ const ods=[-1,0,1,2,3,4].map(i=>addDay2(n0,i*7)).filter(D=>s.id&&!(s.fr&&s.fr>D)&&!(s.to&&s.to<D));if(!ods.includes(w.od))ods.push(w.od);ods.sort();
+ const days=on=>`<div class="g c6 fud">${fuDays(w).map(D=>`<button type="button" data-fu="d" data-v="${D}" aria-pressed="${on(D)}"><b>${D===today()?'今日':W[wdOf(D)]}</b>${md(D)}</button>`).join('')}</div>${w.more<3?'<button type="button" class="sub" data-fu="more" style="margin-top:6px">もっと先の日</button>':''}`;
+ const tms=(a,b)=>{const o=[];for(let m=a;m<=b;m+=5)o.push([String(m),`${hm(m)}〜${hm(m+w.len)}`]);if(w.m!==null&&!o.some(x=>+x[0]===w.m))o.push([String(w.m),`${hm(w.m)}〜${hm(w.m+w.len)}`]);return o.sort((x,y)=>x[0]-y[0])};
+ let h='',ok=false;const t=w.mode==='same'?st:I.t[w.t],ck=t&&w.D&&w.m!==null?fuChk(t,w.D,w.m,w):null;
+ const res=()=>{ok=!ck.ng;return ck.ng?`<p class="fuw">⚠ ${esc(ck.ng)}。別の時間にしてください</p>`:ck.w.length?ck.w.map(x=>`<p class="fuw">⚠ ${esc(x)}</p>`).join(''):'<p class="fuok">✓ 行ける時間です</p>'};
+ if(w.mode==='same'&&st){h=`<label>行く日</label>${days(D=>D===w.D)}`;if(w.D){const G=fuGaps(st,w.D,w);
+   h+=`<label>${dlb(w.D)}に${esc(st.name)}先生が行ける時間</label>${G.length?`<div class="fut">${G.map(g=>`<button type="button" data-fu="g" data-v="${g.m}" aria-pressed="${w.m!==null&&w.m>=g.m&&w.m<=g.e}">${hm(g.m)}〜${g.e>g.m?hm(g.e)+'開始':'のみ'}</button>`).join('')}</div>`:'<p class="fuw">この日は、空いている時間がありません</p>'}<label>時間<select id="fum">${opt((w.m===null?[['','選んでください']]:[]).concat(tms(DAY[0],DAY[1]-w.len)),w.m===null?'':String(w.m))}</select></label>${ck?res():''}`}}
+ else if(w.mode==='other'){if(w.D&&t){const g=fuGaps(t,w.D,{...w,tm:0}).find(g=>w.m>=g.m&&w.m<=g.e);h=`<div class="fur on"><b>${dlb(w.D)}　${esc(t.name)}先生</b><label>時間<select id="fum">${opt(tms(g?g.m:w.m,g?g.e:w.m),String(w.m))}</select></label>${res()}<button type="button" class="sub" data-fu="re" style="margin-top:8px">ほかの先生を見る</button></div>`}
+  else{FU=fuFind(w);const M=w.all?60:6;h=`<label>都合のよい日（押さなければ全部）</label>${days(D=>w.ds.includes(D))}<label>時間帯</label><div class="g c3 stk" style="margin-top:4px">${['いつでも','午前','午後'].map((x,i)=>`<button type="button" data-fu="tm" data-v="${i}" ${P(w.tm,i)}>${x}</button>`).join('')}</div><label>先生の希望</label><div class="g c3 stk" style="margin-top:4px">${['なし','女性','男性'].map((x,i)=>`<button type="button" data-fu="x" data-v="${i}" ${P(w.x,i)}>${x}</button>`).join('')}</div>
+   <p class="ogh">行けるのは ${FU.length}枠${FU.length?'（移動の少ない順）':''}</p>${FU.length?FU.slice(0,M).map((f,i)=>`<div class="f"><div><b>${W[f.d]} ${hm(f.m)}</b><span class="s">${md(f.D)} ${f.e>f.m?'〜'+hm(f.e):'のみ'}</span></div><div><strong class="tn">${esc(I.t[f.t].name)}先生</strong></div><p class="s fpl">${fpn(f)}</p><button type="button" class="go fug" data-fu="pick" data-v="${i}">選ぶ</button></div>`).join('')+(FU.length>M?`<button type="button" data-fu="all" style="width:100%;margin-top:8px">残り${FU.length-M}枠も見る</button>`:''):'<p class="s">日にちや時間帯を広げてください。</p>'}`}}
+ D$(`<h3 class="fuh">振替</h3><p class="s" style="margin:2px 0 0">${esc(p.name)}様　${esc(p.place)}<br>いつもは ${st?wh(s):''}</p><label>どの日の分ですか<select id="fuod">${opt(ods.map(D=>[D,dlb(D)+(D<today()?'（過ぎた日）':'')]),w.od)}</select></label>
+  <label>だれが行きますか</label><div class="pr2"><button type="button" data-fu="mode" data-v="same" ${P(w.mode,'same')}>同じ先生が<br>別の日時に</button><button type="button" data-fu="mode" data-v="other" ${P(w.mode,'other')}>ほかの先生を<br>探す</button></div>${h}
+  <div class="g" style="margin-top:14px">${ok?`<p class="fus"><span class="nb">${dlb(w.od)} ${esc(st?st.name:'')}先生</span> <span class="nb">→ <b>${dlb(w.D)} ${hm(w.m)}</b></span> <span class="nb"><b>${esc(t.name)}先生</b></span></p><button type="button" class="go" data-fu="save">この振替で決定</button>`:''}${w.has&&!w.q||!w.q&&ok?'':`<button type="button" data-fu="later">${w.q?'振替先を決め直す（探し中にする）':'振替先はあとで決める（探し中）'}</button>`}${w.has?'<button type="button" class="sub" data-fu="del">振替をやめる（いつも通りに戻す）</button>':''}</div>`);dg.scrollTop=y}
+function fuAct(x){if(x.fu==='op'){const n=x.fp||(cur&&cur.p.name),s=x.fp?null:cur.s;return fuOpen(n,s,x.od)}
+ const w=cur&&cur.fu;if(!w)return;const v=x.v,p=cur.p,s=cur.s,nm=nk(p.name),drop=()=>{DB['履歴']=DB['履歴'].filter(r=>!(nk(r.name)===nm&&((r.k==='休み'&&r.tn&&r.f===w.od&&r.t===w.od)||(r.k==='振替'&&r.txt===w.od))))};
+ const off=()=>{const L=fuSrc(s,w.od);(L.length?L:[s]).forEach(q=>DB['履歴'].push(mkH(p,'休み',w.od,w.od,{txt:'振替',src:'h',sid:q.id,...slH(q)})))};
+ if(x.fu==='mode'){if(w.mode!==v){w.mode=v;w.D='';w.m=null;w.t=''}}
+ else if(x.fu==='d'){if(w.mode==='same'){w.D=v;const G=fuGaps(I.t[s.t],v,w),k=G.find(g=>s.m>=g.m&&s.m<=g.e);w.m=k?s.m:G.length?G[0].m:null}else w.ds=w.ds.includes(v)?w.ds.filter(q=>q!==v):[...w.ds,v]}
+ else if(x.fu==='g')w.m=+v;else if(x.fu==='tm')w.tm=+v;else if(x.fu==='x')w.x=+v;else if(x.fu==='more')w.more++;else if(x.fu==='all')w.all=1;
+ else if(x.fu==='pick'){const f=FU[+v];if(!f)return;w.D=f.D;w.t=f.t;w.m=f.m;$('dg').scrollTop=0}else if(x.fu==='re'){w.D='';w.m=null;w.t=''}
+ else if(x.fu==='later')return change(`${p.name}様の振替先を「探し中」にしました`,()=>{drop();off()},1);
+ else if(x.fu==='del')return change(`${p.name}様の振替をやめました`,drop,1);
+ else if(x.fu==='save'){const t=I.t[w.mode==='same'?s.t:w.t];if(!t||!w.D||w.m===null||fuChk(t,w.D,w.m,w).ng)return;
+  return change(`${p.name}様を${dlb(w.D)} ${hm(w.m)} ${t.name}先生に振り替えました`,()=>{drop();off();DB['履歴'].push(mkH(p,'振替',w.D,w.D,{txt:w.od,src:'h',tn:t.name,d:wdOf(w.D),m:w.m,len:w.len}))},1)}
+ fuDraw()}
 const histOf=(id,name)=>DB['履歴'].filter(r=>nk(r.name)===nk(name)&&(!r.p||r.p===id||!I.p[r.p]));
 const mkH=(p,k,f,t,o)=>Object.assign({id:nid('r'),p:p.id,name:p.name,k,f,t,txt:'',tn:'',d:'',m:'',len:'',sid:'',src:'a',at:today()},o);
 const tnm=(s,D)=>((D||DB)['先生'].find(t=>t.id===s.t)||{}).name||s.tn||s.t;
@@ -738,7 +799,7 @@ function histAuto(old){const n=today(),y=addDay2(n,-1),P0={},S0={},S1={},P1={},H
 function histRows(id,name){const n=today(),p=I.p[id]&&nk(I.p[id].name)===nk(name)?I.p[id]:null,A=[],R=[],wk=addDay2(n,-7),L=p?DB['枠'].filter(s=>s.p===p.id&&live(s)):[];const np=[];let nw='';
  histOf(id,name).forEach(r=>{if(r.k==='担当'){if(/^[ai]$/.test(r.src)){
    if(r.t>wk&&L.some(s=>s.si===r.t&&!sinceR(p,s))){if(r.t>nw)nw=r.t;np.push(r);return}if(L.some(s=>nearH(slH(s),r)&&(s.si||'')===r.f))return;
-   if(r.src==='a'&&r.f&&r.f===r.t){if(r.t>wk&&L.some(s=>since(p,s)===r.t))np.push(r);return}}A.push(r)}else if(r.k==='休み')R.push(r)});
+   if(r.src==='a'&&r.f&&r.f===r.t){if(r.t>wk&&L.some(s=>since(p,s)===r.t))np.push(r);return}}A.push(r)}else if(r.k==='休み')R.push(fuOff(r)?{...r,id:'',txt:'振替のため休み'}:r);else if(r.k==='振替')R.push({...r,id:'',txt:`${md(r.txt)}の振替で訪問`,go:1})});
  if(p){DB['枠'].filter(s=>s.p===p.id&&!(s.fr&&s.fr>n)).forEach(s=>{const l=live(s);A.push({id:'A:'+s.id,f:since(p,s),t:l?'':s.to,now:l,...slH(s)});
    if(s.rest&&!restFut(s))R.push({id:restOn(s)?'':'S:'+s.id,f:s.rs||'',t:restOn(s)?'':s.re,now:restOn(s),txt:s.rw||'休み',...slH(s)})});
   if(p.st&&!(p.sf&&p.sf>n))R.push({id:stOn(p)?'':'P',f:p.sf||'',t:stOn(p)?'':p.se,now:stOn(p),txt:p.st,tn:''})}
@@ -748,7 +809,7 @@ const hWh=r=>`${esc(r.tn)}先生${r.d===''?'':' '+W[r.d]}${r.m===''?'':' '+hm(r.
 const hPer=(r,w)=>!r.now&&r.f&&r.f===r.t?md2(r.f)+'の1日':r.now?(r.f?md2(r.f)+'〜 ':'')+w+(r.f?'':'（いつからかは記録なし）'):(r.f?md2(r.f):'')+'〜'+md2(r.t)+(r.f?'':'（いつからかは記録なし）');
 const hRow=(r,b,w)=>r.id?`<button type="button" class="hr" data-hr="${esc(r.id)}"><span><b>${b}</b><br>${hPer(r,w)}</span><i>›</i></button>`:`<div class="hr"><span><b>${b}</b><br>${hPer(r,w)}</span></div>`;
 const histHtml=(id,name)=>{const{A,R,np}=histRows(id,name);return `<p class="pho">担当の先生</p><div class="sl">${A.map(r=>hRow(r,hWh(r),'今も')).join('')||'<p class="s">まだありません</p>'}</div>${np.map(r=>`<p class="s">前の担当は <b>${hWh(r)}</b> です。${md2(r.t)}に変わったばかりなので、1週間たつと（${md2(addDay2(r.t,7))}から）上の一覧に出ます。</p>`).join('')}<button type="button" class="hadd" data-ha="担当">＋ 前の担当を足す</button>
- <p class="pho">お休み</p><div class="sl">${R.map(r=>hRow(r,esc(r.txt)+(r.tn?`<span class="s">（${hWh(r)} の枠だけ）</span>`:''),'休み中')).join('')||'<p class="s">まだありません</p>'}</div><button type="button" class="hadd" data-ha="休み">＋ 前のお休みを足す</button>`};
+ <p class="pho">お休み</p><div class="sl">${R.map(r=>hRow(r,esc(r.txt)+(r.tn?`<span class="s">（${hWh(r)}${r.go?'':' の枠だけ'}）</span>`:''),'休み中')).join('')||'<p class="s">まだありません</p>'}</div><button type="button" class="hadd" data-ha="休み">＋ 前のお休みを足す</button>`};
 function openHist(h){if(h.past)return openPast(h.past);const p=I.p[h.pid];if(!p)return;cur={p,h};
  D$(`<h3>${esc(p.name)}様の履歴</h3>${histHtml(p.id,p.name)}`);u.pb={pid:h.pid,sid:h.sid,f:h.f}}
 const histWho=()=>{const h=cur.h;if(!h.past)return I.p[h.pid];const r=DB['過去'].find(x=>x.id===h.past),o=JSON.parse(r.p||'{}');return{id:o.id||'',name:r.name}};
@@ -803,9 +864,10 @@ function openPatient(p,s,force){if(s&&ended(s)&&!force)return openEnded(p,s);cur
  const pm=String(p.memo||'').replace(/\s*\n\s*/g,'・').trim(),mtS=s?((s.fr&&s.fr>today())||s.to?s.note:stat(s)):'',mtP=[stTag(p),pm].filter(Boolean).join('・');
  const mr=(k,a,b)=>`<button type="button" class="mr" data-k="${k}"><b>${a}</b><span>${b}</span><i>›</i></button>`,rl=s?restLbl(s):'',fq=s?(s.note.match(/隔週|月2回/)||['毎週'])[0]:'';
  const d1=s&&!stOn(p)&&!restOn(s)&&live(s)&&dDay(s).includes(s);
+ const fx=d1&&fuPend().find(x=>x.o.some(r=>r.name===p.name&&nearH(r,slH(s))));
  const iw=s&&WA.has(s.id)&&IS.find(x=>!x.ok&&(x.b.id===s.id||(x.k!=='移'&&x.a.id===s.id)));
  const o=l.filter(x=>!s||x.id!==s.id),tn=x=>esc((I.t[x.t]||{}).name);
- D$(`<h3>${esc(p.name)}様</h3>${s?`<button type="button" class="ptb" data-k="tme" aria-label="時間を変える"><span class="ptt">${W[s.d]} ${hm(s.m)}〜${hm(s.m+s.len)}</span><span class="pte">${tn(s)}先生</span><span class="ptc">時間を変える ›</span></button>`:''}${iw?`<button type="button" class="iw" data-iw="${esc(s.id)}">⚠ ${iwShort(iw)} ›</button>`:''}${s?chgLine(s,p):''}${rl&&!stOn(p)?`<p class="mt">この枠だけ休み：${esc(rl)}</p>`:''}${mtS?`<p class="mt">枠メモ：${esc(mtS)}</p>`:''}${mtP?`<p class="mt">患者さんメモ：${esc(mtP)}</p>`:''}<div class="ppr"><p class="pps">${esc(p.place)}${p.jh?'　<b class="jt">自費の方</b>':''}　${allEnd?`<b class="edb" style="color:#c62828">${md(endDay(p))}で終了</b>`:`${stOn(p)?`<b class="stb">${esc(stLbl(p))}</b>`:stFut(p)?`訪問中（${md(p.sf)}から${esc(p.st)}）`:'訪問中'}・週${lv.length}枠${endDay(p)?`・<b class="edb">${md(endDay(p))}で終了予定</b>`:''}`}</p>${d1?'':'<button type="button" data-k="hist">履歴</button>'}</div>${d1?`<div class="d1r"><button type="button" class="d1" data-k="d1" aria-pressed="${!!dOff(s)}">${dOff(s)?`${md(nxD(s.d))}だけ休み中　<b>取り消す</b>`:`${dLbl(s.d)}だけ休む`}</button><button type="button" data-k="hist">履歴</button></div>`:''}${stOn(p)&&p.se?`<p class="s" style="margin:0">${md(p.se)}が過ぎると、自動で元に戻ります</p>`:''}${o.length?`<p class="pho">${s?'ほかの枠':'枠'}</p><div class="sl">${o.map(x=>`<button type="button" class="jl" data-js="${esc(x.id)}"><span>${W[x.d]} ${hm(x.m)}〜${hm(x.m+x.len)}</span><span>${tn(x)}先生${[stat(x),stOn(p)?'':restLbl(x)].filter(Boolean).map(z=>'・'+esc(z)).join('')}</span><i>›</i></button>`).join('')}</div>`:''}
+ D$(`<h3>${esc(p.name)}様</h3>${s?`<button type="button" class="ptb" data-k="tme" aria-label="時間を変える"><span class="ptt">${W[s.d]} ${hm(s.m)}〜${hm(s.m+s.len)}</span><span class="pte">${tn(s)}先生</span><span class="ptc">時間を変える ›</span></button>`:''}${iw?`<button type="button" class="iw" data-iw="${esc(s.id)}">⚠ ${iwShort(iw)} ›</button>`:''}${s?chgLine(s,p):''}${rl&&!stOn(p)?`<p class="mt">この枠だけ休み：${esc(rl)}</p>`:''}${mtS?`<p class="mt">枠メモ：${esc(mtS)}</p>`:''}${mtP?`<p class="mt">患者さんメモ：${esc(mtP)}</p>`:''}<div class="ppr"><p class="pps">${esc(p.place)}${p.jh?'　<b class="jt">自費の方</b>':''}　${allEnd?`<b class="edb" style="color:#c62828">${md(endDay(p))}で終了</b>`:`${stOn(p)?`<b class="stb">${esc(stLbl(p))}</b>`:stFut(p)?`訪問中（${md(p.sf)}から${esc(p.st)}）`:'訪問中'}・週${lv.length}枠${endDay(p)?`・<b class="edb">${md(endDay(p))}で終了予定</b>`:''}`}</p>${d1?'':'<button type="button" data-k="hist">履歴</button>'}</div>${d1?`<div class="d1r">${fx?`<button type="button" class="fux" data-fu="op" data-od="${fx.od}">${fx.q?`振替 ${dlb(fx.q.f)}${hm(fx.q.m)}`:'振替先を探し中'} ›</button>`:`<button type="button" class="d1" data-k="d1" aria-pressed="${!!dOff(s)}">${dOff(s)?`${md(nxD(s.d))}の休みを取り消す`:`${nxD(s.d)===today()?'今日':dlb(nxD(s.d))}だけ休む`}</button><button type="button" data-fu="op">振替</button>`}<button type="button" data-k="hist">履歴</button></div>`:''}${stOn(p)&&p.se?`<p class="s" style="margin:0">${md(p.se)}が過ぎると、自動で元に戻ります</p>`:''}${o.length?`<p class="pho">${s?'ほかの枠':'枠'}</p><div class="sl">${o.map(x=>`<button type="button" class="jl" data-js="${esc(x.id)}"><span>${W[x.d]} ${hm(x.m)}〜${hm(x.m+x.len)}</span><span>${tn(x)}先生${[stat(x),stOn(p)?'':restLbl(x)].filter(Boolean).map(z=>'・'+esc(z)).join('')}</span><i>›</i></button>`).join('')}</div>`:''}
  ${stOn(p)?'<div class="g"><button type="button" class="go" data-k="back">再開する（全部の枠）</button></div>':s&&restOn(s)?'<div class="g"><button type="button" class="go" data-k="rest0">再開する（この枠）</button></div>':''}
  ${d1?'':'<p class="pho">何をしますか</p>'}<div class="sl"${d1?' style="margin-top:4px"':''}>${s?mr('pick','移す','先生・曜日・時間'):''}${stOn(p)?mr('rest','お休み中','期間・休みの間の枠'):stFut(p)?mr('rest','休みの予定',md(p.sf)+'から'+esc(p.st)):rl?mr('rest',restOn(s)?'この枠は休み中':'この枠の休みの予定',esc(rl)):mr('rest','休む','入院・この枠だけ など')}${mr('fin','終了する',endDay(p)?md(endDay(p))+'で終了':s&&s.to?'この枠は'+md(s.to)+'まで':'この枠・全部の枠')}${s?mr('slw','回数・開始日',fq+(s.fr&&s.fr>today()?'・'+md(s.fr)+'から':'')):''}${mr('memos','メモ',s?'枠メモ・患者さんメモ':'患者さんメモ')}${mr('addm','枠を足す',s?'自費の延長・別の曜日':'別の曜日・先生')}${mr('edit','患者さんの情報','名前・場所・自費')}</div>`,1);$('dg').dataset.pw='1';u.pw0={pid:p.id,sid:s?s.id:'',f:force?1:0};u.pb=null}
 function openEnded(p,s){cur={p,s};const g=endGrp(s),tn=x=>esc((I.t[x.t]||{}).name),pm=String(p.memo||'').replace(/\s*\n\s*/g,'・').trim().split('／').filter(x=>x.replace(/\s/g,'')!==md(s.to)+'で終了').join('／'),nt=String(s.note||'').replace(/\s*\n\s*/g,'・').trim();
@@ -833,7 +895,7 @@ function drawPS(){const q=nk($('ps').value);if(!q){$('pr').innerHTML='';return}c
 document.addEventListener('input',e=>{if(e.target.id==='ps')drawPS();if(e.target.id==='hq'){const q=nk(e.target.value);document.querySelectorAll('#v2 [data-hw]').forEach(d=>{d.hidden=!d.dataset.hw.includes(q)})}if(e.target.dataset&&e.target.dataset.pl)plDraw(e.target.id);
  if(e.target.id==='oq'){const q=nk(e.target.value),L=DB['患者'].filter(p=>!q||nk(p.name).includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'ja'));
   $('op').innerHTML=opt((q?[]:[['','選んでください']]).concat(L.length?L.map(p=>[p.id,p.name+'　'+p.place]):[['','見つかりません']]),q&&L.length?L[0].id:'')}});
-document.addEventListener('change',e=>{const i=e.target.id,v=e.target.value;if(i==='htn'){$('htn2').hidden=v!=='*';if(v==='*')$('htn2').focus()}if(i==='sl'){u.md?u.dd=+v:u.te=v;draw()}if(i==='pl'){u.a=v;u.all=false;draw()}});
+document.addEventListener('change',e=>{const i=e.target.id,v=e.target.value;if(i==='fuod'&&cur.fu){fuOpen(cur.p.name,cur.s,v);return}if(i==='fum'&&cur.fu){cur.fu.m=+v;fuDraw();return}if(i==='htn'){$('htn2').hidden=v!=='*';if(v==='*')$('htn2').focus()}if(i==='sl'){u.md?u.dd=+v:u.te=v;draw()}if(i==='pl'){u.a=v;u.all=false;draw()}});
 document.addEventListener('click',e=>{
  if(Date.now()-(u.dgt||0)<700&&e.target.closest('#wk')){e.preventDefault();return}
  if(e.target===$('dg')){const r=$('dg').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){$('dg').close();return}}
@@ -855,6 +917,7 @@ document.addEventListener('click',e=>{
   const h=document.querySelector(`#wk button[data-s="${CSS.escape(s.id)}"]`);if(h)ctr(h);return}
  if(b.id==='ub'){if(!lastInv)return;const v=lastInv;change('元に戻しました',()=>patch(DB,v),1);return}
  if(b.id==='ux'){$('un').hidden=true;return}
+ if(x.fu)return fuAct(x);
  if(b.id==='nw'){u.cn=1;return draw()}
  if(x.f){const f=x.f[0]==='d'?FD[+x.f.slice(1)]:F[+x.f];if(!f)return;const y=scrollY;u.md=0;u.te=f.t;u.tab=1;u.hl='';u.cg=null;u.mv=null;u.sg={t:f.t,d:f.d,a:f.m,b:Math.min(DAY[1],(f.e>f.m?f.e:f.m)+u.ln),place:u.a,day:f.day||''};
   u.sgk={f,y,a:u.a,ln:u.ln};draw();
@@ -884,6 +947,7 @@ document.addEventListener('click',e=>{
   const g=document.querySelector('#wk .qz');if(g)ctr(g);else scrollTo(0,0);return}
  if(x.p)return openPatient(I.p[x.p],null);
  if(x.s&&u.xp){toast('空いた所を押してください',false);return}
+ if(x.s&&x.s.startsWith('f:')){if(u.mv){toast('空いた所を押してください',false);return}const r=DB['履歴'].find(r=>'f:'+r.id===x.s);if(r)fuOpen(r.name,null,r.txt);return}
  if(x.s){const s=DB['枠'].find(q=>q.id===x.s);if(u.mv&&s.id!==u.mv){toast('空いた所を押してください',false);return}return openPatient(pat(s),s)}
  if(x.ta){const n=tcl($('tn1').value);if(!n){toast('先生の名前を入れてください',false);return}
   if(T().some(t=>t.name===n||t.id===n)){toast(`${n}先生はもう登録されています`,false);return}
