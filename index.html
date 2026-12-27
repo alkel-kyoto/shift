@@ -717,7 +717,7 @@ function xrRead(box,c,len){const X=[...$(box).querySelectorAll('.xr')].map(r=>{c
  for(let i=0;i<X.length;i++){const q=X[i],h=hit(q.t,q.d,q.m,len);if(h){toast(`${I.t[q.t].name}先生 ${W[q.d]} ${hm(h.m)}の${pat(h).name}様と重なるため、入れられません`,false);return null}
   if(main.concat(X.slice(0,i)).some(o=>o.t===q.t&&o.d===q.d&&o.m<q.m+len&&o.m+len>q.m)){toast(`${I.t[q.t].name}先生 ${W[q.d]} ${hm(q.m)}は、入れる枠どうしが重なっています`,false);return null}}
  return X}
-function sgBack(){const k=u.sgk;if(!k||!k.w||u.tab!==1)return;k.w=0;$('xpb').hidden=false;document.body.classList.add('xpon','xpon2');if($('un'))$('un').hidden=true}
+function sgBack(){const k=u.sgk;if(!k||!k.w||u.tab!==1)return;k.w=0;if(k.mv)u.mv=null;$('xpb').hidden=false;document.body.classList.add('xpon','xpon2');if($('un'))$('un').hidden=true}
 document.addEventListener('click',e=>{const sm=e.target.closest&&e.target.closest('.og>summary');if(!sm)return;const d=sm.parentNode;
  let sh=0;const sf=!!d.dataset.sf,y0=sm.getBoundingClientRect().top;
  if(sf&&d.open){const y=d.getBoundingClientRect().top+1-y0;
@@ -791,7 +791,7 @@ const wh=s=>`${esc((I.t[s.t]||{}).name)}先生 ${W[s.d]} ${hm(s.m)}〜${hm(s.m+(
 const stat=s=>s.fr&&s.fr>today()?md(s.fr)+'から開始':s.to?md(s.to)+(/移動|変更/.test(s.note)||DB['枠'].some(q=>q.p===s.p&&q.id!==s.id&&q.fr===addDay2(s.to,1))?'で移動':'で終了'):s.note||'';
 let IS=[],WA=new Set();
 function draw(){if(!DB)return;document.body.style.removeProperty('--swy');IS=issues();WA=new Set(IS.filter(x=>!x.ok).flatMap(x=>x.D?[x.a,x.b].filter(s=>s.vf).map(s=>s.id):x.k!=='移'?[x.a.id,x.b.id]:[x.b.id]));try{sessionStorage.setItem(KEY,JSON.stringify({tab:u.tab,md:u.md,te:u.te,dd:u.dd}))}catch(e){}
- if(u.sgk&&u.tab!==1)sgEnd();if(u.cbk&&u.tab!==1)cbEnd();
+ if(u.sgk&&u.tab!==1){const k=sgEnd();if(k.mv)u.mv=k.mv}if(u.cbk&&u.tab!==1)cbEnd();
  document.body.classList.toggle('t1',u.tab===1);[0,1,2,3,4].forEach(i=>{$('t'+i).setAttribute('aria-pressed',u.tab===i);$('v'+i).hidden=u.tab!==i});
  const M=DB['枠'].find(s=>s.id===u.mv);if(!M)u.mv=null;$('mv').hidden=!M||u.tab>1;document.body.classList.toggle('mvon',!$('mv').hidden);if(!$('mv').hidden)requestAnimationFrame(()=>document.body.style.setProperty('--mvh',$('mv').offsetHeight+'px'));
  if(M)$('mv').innerHTML=`<span>${esc(pat(M).name)}様の移す先を、空いた所で押してください<br><span style="font-weight:400;font-size:13px">今：${wh(M)}</span></span><button type="button" data-k="stop">やめる</button>`;
@@ -1211,10 +1211,10 @@ document.addEventListener('click',e=>{
  if(b.id==='ux'){$('un').hidden=true;return}
  if(x.fu)return fuAct(x);
  if(b.id==='nw'){u.cn=1;return draw()}
- if(x.f){const f=x.f[0]==='d'?FD[+x.f.slice(1)]:F[+x.f];if(!f)return;const y=scrollY;u.md=0;u.te=f.t;u.tab=1;u.hl='';u.cg=null;u.mv=null;u.sg={t:f.t,d:f.d,a:f.m,b:Math.min(DAY[1],(f.e>f.m?f.e:f.m)+(f.L>0?f.L:u.ln)),place:u.a,day:f.dt?md(f.dt)+' 空き':f.who?(f.day?md(f.day)+'だけ空き':f.end?md(f.end)+'まで空き':'休みの間空き'):''};
-  u.sgk={f,y,a:u.a,ln:u.ln};draw();
+ if(x.f){const f=x.f[0]==='d'?FD[+x.f.slice(1)]:F[+x.f];if(!f)return;const y=scrollY;u.md=0;u.te=f.t;u.tab=1;u.hl='';u.cg=null;const M=DB['枠'].find(s=>s.id===u.mv);u.mv=null;u.sg={t:f.t,d:f.d,a:f.m,b:Math.min(DAY[1],(f.e>f.m?f.e:f.m)+(f.L>0?f.L:u.ln)),place:u.a,day:f.dt?md(f.dt)+' 空き':f.who?(f.day?md(f.day)+'だけ空き':f.end?md(f.end)+'まで空き':'休みの間空き'):''};
+  u.sgk={f,y,a:u.a,ln:u.ln,mv:M?M.id:null};draw();
   let bar=$('xpb');if(!bar){bar=document.createElement('div');bar.id='xpb';document.body.appendChild(bar)}
-  bar.className='two';bar.innerHTML=f.dt?`<span><span class="nb">${esc(I.t[f.t].name)}先生 ${dlb(f.dt)}</span> <span class="nb">${hm(f.m)}${f.e>f.m?'〜'+hm(f.e)+'開始':'〜'}</span><small style="display:block">この日だけ入れる時は、患者さんの「振替」から</small></span><div class="xb2"><button type="button" data-k="sgbk">↩︎ 戻る</button></div>`:f.who?`<span>${esc(I.t[f.t].name)}先生 ${f.day?`${md(f.day)}（${W[f.d]}）だけの空き`:`${W[f.d]} ${hm(f.m)}〜（${f.end?md(f.end)+'まで':'お休みの間'}）`}</span><div class="xb2"><button type="button" data-k="sgbk">↩︎ 戻る</button></div>`:`<span>${esc(I.t[f.t].name)}先生 ${W[f.d]} ${hm(f.m)}〜（緑の枠）</span><div class="xb2"><button type="button" data-k="sgbk">↩︎ 戻る</button><button type="button" class="go" data-k="sgin">入れる</button></div>`;
+  bar.className='two';const mw=M?`<small>${esc(pat(M).name)}様の移す先</small><br>`:'';bar.innerHTML=f.dt?`<span><span class="nb">${esc(I.t[f.t].name)}先生 ${dlb(f.dt)}</span> <span class="nb">${hm(f.m)}${f.e>f.m?'〜'+hm(f.e)+'開始':'〜'}</span><small style="display:block">この日だけ入れる時は、患者さんの「振替」から</small></span><div class="xb2"><button type="button" data-k="sgbk">↩︎ 戻る</button></div>`:f.who?`<span>${esc(I.t[f.t].name)}先生 ${f.day?`${md(f.day)}（${W[f.d]}）だけの空き`:`${W[f.d]} ${hm(f.m)}〜（${f.end?md(f.end)+'まで':'お休みの間'}）`}</span><div class="xb2"><button type="button" data-k="sgbk">↩︎ 戻る</button></div>`:`<span>${mw}${esc(I.t[f.t].name)}先生 ${W[f.d]} ${hm(f.m)}〜（緑の枠）</span><div class="xb2"><button type="button" data-k="sgbk">↩︎ 戻る</button><button type="button" class="go" data-k="sgin">${M?'移す':'入れる'}</button></div>`;
   bar.hidden=false;document.body.classList.add('xpon','xpon2');if($('un'))$('un').hidden=true;
   const g=document.querySelector('#wk .sg');if(g)ctr(g);return}
  if(x.ca){const q=u.cq;CAY=scrollY;u.cg=q;u.sg=null;u.md=1;u.dd=q.d;u.tab=1;u.mv=null;u.hl='';if(u.sgk)sgEnd();u.cbk={ca:1};draw();cbBar();
@@ -1373,9 +1373,9 @@ document.addEventListener('click',e=>{
  case'xpq':xpEnd();break
  case'fuin':{const o=u.sgk&&u.sgk.fu;if(o){fuCur(o);fuAct({fu:'save'})}break}
  case'fubk':fuBack();break;
- case'sgin':{const k=u.sgk;if(!k)break;k.w=1;$('xpb').hidden=true;document.body.classList.remove('xpon','xpon2');openPlace({t:k.f.t,d:k.f.d,m:k.f.m,e:k.f.e,len:k.ln,place:k.a});break}
+ case'sgin':{const k=u.sgk;if(!k)break;k.w=1;$('xpb').hidden=true;document.body.classList.remove('xpon','xpon2');if(k.mv)u.mv=k.mv;openPlace({t:k.f.t,d:k.f.d,m:k.f.m,e:k.f.e,len:k.ln,place:k.a});break}
  case'cbk':{const k=cbEnd();if(k&&k.pw){pwBack(k);break}if(k&&k.st){u.tab=2;u.hl='';u.qz=null;draw();if(u.k2)back2();else scrollTo(0,0);break}u.tab=3;draw();if(k&&k.ca)scrollTo(0,CAY);else if(k){const r=document.querySelector(`#ct [data-ct="${CSS.escape(k.t)}"]`);if(r){r.scrollIntoView({block:'center'});r.classList.add('fl');setTimeout(()=>r.classList.remove('fl'),1600)}else scrollTo(0,k.y)}break}
- case'sgbk':{const k=sgEnd();u.sg=null;u.tab=0;draw();if(k)scrollTo(0,k.y);break}
+ case'sgbk':{const k=sgEnd();if(k&&k.mv)u.mv=k.mv;u.sg=null;u.tab=0;draw();if(k)scrollTo(0,k.y);break}
  case'add':{const p=I.p[$('op').value];if(!p){toast('患者さんを選んでください',false);return}const len=+$('le').value;if(clash(c,+$('st1').value,len))return;const X=xrRead('xr2',c,len);if(!X)return;
   const s=mkS(c,p.id),xs=X.map(q=>Object.assign({},s,{id:nid('s'),t:q.t,d:q.d,m:q.m}));change(`${p.name}様を${I.t[c.t].name}先生 ${W[c.d]} ${hm(s.m)}`+xs.map(q=>`、${I.t[q.t].name}先生 ${W[q.d]} ${hm(q.m)}`).join('')+`に入れました`,()=>{DB['枠'].push(s,...xs);u.hl=s.id;go(c.t,c.d)});break}
  case'away':{const a=+$('st1').value,l=+$('le').value;change(`${I.t[c.t].name}先生 ${W[c.d]} ${hm(a)}から${l}分を不在にしました`,()=>DB['不在'].push({id:nid('a'),t:c.t,d:c.d,a,b:a+l}));break}
