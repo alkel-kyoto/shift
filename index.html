@@ -204,7 +204,7 @@ body.mvon{padding-bottom:calc(var(--mvh,80px) + 10px)}body.mvon #un{bottom:calc(
 #dgb .dgl div.on{background:var(--ink);color:#fff}
 .dmp{font-size:17px;line-height:1.6;margin:8px 0}
 .plg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.plg:empty{display:none}.plg button{min-height:40px;padding:4px 10px;font-size:15px;width:auto}
-#pqg:not(:empty){padding-bottom:16px}#pqg p{flex:0 0 100%;margin:0;font-weight:700}#pqg .s{margin:0}body:has(#pqg:not(:empty)) #fb{display:none}.yol{display:block}.yol[hidden]{display:none}#ln1yl{font-size:14px;font-weight:700}.pdr{display:flex;align-items:center;gap:10px;border-top:1.5px solid var(--line);padding:8px 0}.pdr b{flex:1;min-width:0;overflow-wrap:anywhere}.pdr button{flex:none;width:auto;padding:0 18px}.yoqL{display:block;margin-top:22px;font-size:14px;font-weight:700}.yor{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px;align-items:center;margin:8px 0 0}.yor b{overflow-wrap:anywhere;font-size:15px}.yor input{margin:0}
+#pqg:not(:empty){padding-bottom:16px}#pqg p{flex:0 0 100%;margin:0;font-weight:700}#pqg .s{margin:0}body:has(#pqg:not(:empty)) #fb,body:has(#pqm b) #fb{display:none}.yol{display:block}.yol[hidden]{display:none}#ln1yl{font-size:14px;font-weight:700}.pdr{display:flex;align-items:center;gap:10px;border-top:1.5px solid var(--line);padding:8px 0}.pdr b{flex:1;min-width:0;overflow-wrap:anywhere}.pdr button{flex:none;width:auto;padding:0 18px}.yoqL{display:block;margin-top:22px;font-size:14px;font-weight:700}.yor{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px;align-items:center;margin:8px 0 0}.yor b{overflow-wrap:anywhere;font-size:15px}.yor input{margin:0}
 .plm{margin:4px 0 0}.plm:empty{display:none}
 .xrh{font-size:16px;margin-top:16px}
 .xr{display:grid;grid-template-columns:60px 84px 1fr 44px;gap:4px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.xr select:first-child{grid-column:1/-1}.xr .xpk{min-height:44px;padding:0 4px;font-size:15px}.xr select{min-width:0;padding:0 4px;font-size:15px}.xr button{min-height:44px;padding:0;font-size:20px}
@@ -1179,6 +1179,7 @@ function drawPS(){const q=nk($('ps').value);if(!q){$('pr').innerHTML='';return}c
 document.addEventListener('input',e=>{if(e.target.id==='ps')drawPS();if(e.target.id==='hq'){const q=nk(e.target.value);document.querySelectorAll('#v2 [data-hw]').forEach(d=>{d.hidden=!d.dataset.hw.includes(q)})}if(e.target.dataset&&e.target.dataset.pl)plDraw(e.target.id);if(e.target.id==='pq'){pqDraw();pqUp()}if(e.target.id==='ln1')yoSee('ln1',!plFind(e.target.value));if(e.target.id==='yoq'){u.yoq=e.target.value;$('yor').innerHTML=yoFind()}if(e.target.dataset&&e.target.dataset.yo)(u.yo=u.yo||{})[e.target.dataset.yo]=e.target.value;
  if(e.target.id==='oq'){const q=nk(e.target.value),L=DB['患者'].filter(p=>!q||nk(p.name).includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'ja'));
   $('op').innerHTML=opt((q?[]:[['','選んでください']]).concat(L.length?L.map(p=>[p.id,p.name+'　'+p.place]):[['','見つかりません']]),q&&L.length?L[0].id:'')}});
+document.addEventListener('click',e=>{if($('pqm').querySelector('b')&&e.target.closest('#v0')&&!e.target.closest('#pqb,#pqm')){$('pq').value='';$('pqm').textContent='';fbUpd()}},true);
 document.addEventListener('change',e=>{const i=e.target.id,v=e.target.value;if(i==='fuod'&&cur.fu){fuOpen(cur.p.name,cur.s,v);return}if(i==='fum'&&cur.fu){cur.fu.m=+v;fuSee();return}if(i==='fub'&&u.sgk&&u.sgk.fu){u.sgk.fu.c.fu.m=+v;fuBar();const g=document.querySelector('#wk .cg.sg');if(g)ctr(g);return}if(i==='htn'){$('htn2').hidden=v!=='*';if(v==='*')$('htn2').focus()}if(i==='sl'){u.md?u.dd=+v:u.te=v;draw()}if(i==='pl'){u.a=v;u.all=false;draw()}});
 document.addEventListener('click',e=>{
  if(Date.now()-(u.dgt||0)<700&&e.target.closest('#wk')){e.preventDefault();return}
@@ -1304,8 +1305,9 @@ document.addEventListener('click',e=>{
   const h=plFind(q),L=pqL();if(h)return pqGo(h);if(x.k==='pq'&&L.length)return L.length===1?pqGo(L[0]):pqDraw(1);
   if(PPB)return;PPB=1;$('pqm').textContent='地図で位置を調べています…';
   call('findPlace',q).then(j=>{const r=JSON.parse(j),f=/ホーム|ハウス|苑|園|荘|施設|特養|老健|GH|グループ|ケア|病院|住宅/.test(q)?'f':'a';
-   TP={id:q,lat:r.found?r.lat:'',lng:r.found?r.lng:'',kind:f,yo:''};index();u.a=q;u.zn=zone(TP);u.all=false;$('pq').value='';$('pqg').innerHTML='';
-   $('pqm').textContent=(r.found?`地図で見つけました：${r.addr}。違う時は、詳しく入れてください`:'地図で見つかりませんでした。移動は仮に15分です');if(u.tab===0){$('pq').blur();draw();scrollTo(0,0)}})
+   if(!r.found){$('pqm').innerHTML=`<b style="color:var(--red)">${r.wide?`「${esc(q)}」だけでは広すぎて、移動時間が分かりません。町名まで入れてください`:`「${esc(q)}」は見つかりませんでした。住所を町名まで入れてください`}</b>`;return}
+   TP={id:q,lat:r.lat,lng:r.lng,kind:f,yo:''};index();u.a=q;u.zn=zone(TP);u.all=false;$('pq').value='';$('pqg').innerHTML='';
+   $('pqm').textContent=`地図で見つけました：${r.addr}。違う時は、詳しく入れてください`;if(u.tab===0){$('pq').blur();draw();scrollTo(0,0)}})
   .catch(e=>{$('pqm').textContent='調べられませんでした：'+(e&&e.message||e)}).finally(()=>{PPB=0});return}
  case'help':u.help=!u.help;draw();break;
  case'fit':u.fit=!u.fit;try{localStorage.setItem('fit',u.fit?'1':'')}catch(_){}draw();{const sc=$('wk').closest('.scroll');scrollTo(0,u.fit?sc.getBoundingClientRect().top+scrollY-document.querySelector('nav').getBoundingClientRect().height-4:0)}break;
@@ -1348,7 +1350,7 @@ document.addEventListener('click',e=>{
  case'new':{const len=+$('le').value;if(clash(c,+$('st1').value,len))return;const n=$('nm').value.trim()||'新規',jh=$('njh')&&$('njh').checked?'1':'';
   const X=xrRead('xr',c,len);if(!X)return;
   const s0=mkS(c,nid('p')),put=(pl,o,r)=>{const s=s0,xs=X.map(q=>Object.assign({},s,{id:nid('s'),t:q.t,d:q.d,m:q.m}));change(`${n}様を${I.t[c.t].name}先生 ${W[c.d]} ${hm(s.m)}`+xs.map(q=>`、${I.t[q.t].name}先生 ${W[q.d]} ${hm(q.m)}`).join('')+`に入れました`+(o?(r&&r.found?`（新しい場所「${pl}」も登録）`:`\n新しい場所「${pl}」は地図で見つからず、移動は仮に15分で考えます`):''),()=>{if(o&&!I.l[o.id])DB['場所'].push(o);DB['患者'].push({id:s.p,name:n,place:pl,st:'',memo:'',give:'',jh:jh});DB['枠'].push(s,...xs);u.hl=s.id;go(c.t,c.d)})};
-  if(c.place)tpOn()&&c.place===TP.id?put(TP.id,{...TP},{found:TP.lat!==''}):put(c.place,null);else pickPlace('np',put);break}
+  if(c.place)tpOn()&&c.place===TP.id?put(TP.id,{...TP},{found:true}):put(c.place,null);else pickPlace('np',put);break}
  case'xadd':{const box=$(x.xr||'xr'),r=[...box.querySelectorAll('.xr')].pop(),L=r?[...r.querySelectorAll('select')].map(e=>e.value):[c.t,String(c.d),$('st1')?$('st1').value:String(c.m)];
   box.insertAdjacentHTML('beforeend',xrRow(L[0],(+L[1]+1)%6,+L[2]));break}
  case'padd':go$('padd');break;
