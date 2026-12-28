@@ -56,6 +56,7 @@ h2{font-size:16px;margin:14px 0 6px}h2.b{font-size:23px;font-weight:900;border-t
 dialog h3{padding-right:52px}
 @media(hover:hover) and (pointer:fine){#dg>h3{cursor:move;user-select:none}}.mt{color:#a33;font-weight:700;margin:4px 0}
 dialog{border:0;border-radius:14px 14px 0 0;background:var(--bg);color:var(--ink);width:min(560px,100%);max-width:100%;max-height:88vh;overflow:auto;margin:auto auto 0;padding:16px 14px 24px}dialog::backdrop{background:#0009}
+.lsw{font-size:17px;line-height:1.6;margin:12px 0}.lsd{color:var(--red)}#dg [data-k=lago]{white-space:normal;height:auto;min-height:44px}
 #dg{border-bottom:var(--dub,0px) solid var(--bg);max-height:88vh;max-height:min(calc(88vh + var(--dub,0px)),max(88vh,calc(100dvh - 12px)))}dialog#dg>#un{bottom:14px}
 #dg .chk{display:inline-block;background:#1e88e5;color:#fff;font-weight:900;font-size:13px;padding:1px 8px;margin-right:6px;border-radius:3px}#dg .chk.ce{background:#c62828}#dg .chk.cs{background:#2e7d32}
 #dg .chg{border-radius:var(--r);margin:8px 0 0;padding:8px 10px;background:#e3f2fd;border-left:5px solid #1e88e5;font-size:15px;line-height:1.5}#dg .chg b{font-weight:900}#dg .edb{color:#1565c0}
@@ -1091,6 +1092,12 @@ function go$(k){const p=cur.p,s=cur.s;
  const q=xrNext('xr3',cur,cur,len);$('xr3').insertAdjacentHTML('beforeend',xrRow(q.t,q.d,q.m));xrShow()}
 function pwSync(){const w=cur.pw;if(!w)return;const g=id=>$(id)?$(id).value:null;if(g('pwy')!==null)w.why=g('pwy');if(g('pwf')!==null)w.fr=g('pwf');if(g('pwt')!==null)w.to=g('pwt')}
 const pwSc=w=>w.pick?`<label>${w.m==='st'?'どの枠を休みますか':'どの枠を終了しますか'}</label><div class="pr2"><button type="button" data-pwsc="one" aria-pressed="${w.sc==='one'}">この枠だけ</button><button type="button" data-pwsc="all" aria-pressed="${w.sc==='all'}">全部（週${w.pick}枠）</button></div>`:'';
+function lostSt(p,s,w,k,fr,to){const n=today(),past=to&&to<n,O=[],one=w.sc==='one',mine=DB['枠'].filter(q=>q.p===p.id);
+ if(!one&&stSet(p))O.push({k:p.st,f:p.sf,t:p.se,l:stLbl(p),S:mine});if(s&&restLbl(s)&&(one||!past))O.push({k:s.rw||'休み',f:s.rs,t:s.re,l:'この枠だけ '+restLbl(s),S:[s]});
+ return O.map(o=>{const far=!!(o.t&&fr>o.t)||!!(to&&o.f&&to<o.f),front=(!o.f||o.f<=n)&&fr>n;if(!far&&o.k===k&&!front)return null;
+  const D=[];for(let i=0,d=o.f&&o.f>n?o.f:n;i<120&&(!o.t||d<=o.t);i++,d=addDay2(d,1))if(!inRg(d,fr,to)&&!coDay(d)&&o.S.some(q=>q.d===wdOf(d)&&inD(q,d)&&!visit(q,d).one))D.push(d);
+  return D.length?{l:o.l,D}:null}).filter(Boolean)}
+function lostAsk(h,b,ok,no){cur.la={ok,no};D$(`<h3>前の予定が消えます</h3>${h}<div class="g"><button type="button" class="go" data-k="lago">${b}</button><button type="button" data-k="labk">やめて戻る</button></div>`,1)}
 const dayN=d=>Math.round((new Date(d+'T00:00:00')-new Date(today()+'T00:00:00'))/864e5);
 function pwOpen(){const w=cur.pw,p=cur.p,on=(v,x)=>`aria-pressed="${v===x}"`,who=`<p class="s" style="margin:2px 0 0">${esc(p.name)}様${cur.s?'<br>'+wh(cur.s):''}</p>`;
  if(w.m==='sl')return D$(`<h3>回数・開始日</h3>${who}<label>回数</label><div class="g c3 stk" style="margin-top:4px">${['毎週','隔週','月2回'].map(k=>`<button type="button" data-pwfq="${k}" ${on(w.q,k)}>${k}</button>`).join('')}</div>
@@ -1299,7 +1306,7 @@ function histAuto(old){const n=today(),y=addDay2(n,-1),P0={},S0={},S1={},P1={},H
   if(o.rest&&!(o.rs&&o.rs>n)&&(!q||!q.rest)){const e=o.re&&o.re<n?o.re:y;if(!o.rs||e>=o.rs)H.push(mkH(p,'休み',o.rs||'',e,{...slH(o,old),txt:o.rw||'休み',sid:o.id}))}});
  DB['枠'].forEach(s=>{if(!S0[s.id])s.si=s.fr||n});
  old['患者'].forEach(o=>{if(!o.st||(o.sf&&o.sf>n))return;const q=P1[o.id],over=o.se&&o.se<n,gone=!q||!q.st,rep=!gone&&(q.st!==o.st||q.sf!==o.sf||q.se!==o.se)&&(over||(q.st!==o.st&&q.sf>(o.sf||'')));
-  if(!gone&&!rep)return;const e=over?o.se:rep?addDay2(q.sf,-1):y;if(!o.sf||e>=o.sf)H.push(mkH(o,'休み',o.sf||'',e,{txt:o.st}))});
+  if(!gone&&!rep)return;const e=over?o.se:!rep||q.sf>n?y:addDay2(q.sf,-1);if(!o.sf||e>=o.sf)H.push(mkH(o,'休み',o.sf||'',e,{txt:o.st}))});
  DB['患者'].forEach(q=>{const o=P0[q.id];if(q.st&&o&&!o.st)DB['履歴']=DB['履歴'].filter(r=>!(r.k==='休み'&&r.src==='a'&&r.at===n&&!r.sid&&r.p===q.id&&r.txt===q.st&&r.f===(q.sf||'')))});
  DB['履歴'].push(...H)}
 function histRows(id,name){const n=today(),p=I.p[id]&&nk(I.p[id].name)===nk(name)?I.p[id]:null,A=[],R=[],wk=addDay2(n,-7),L=p?DB['枠'].filter(s=>s.p===p.id&&live(s)):[];const np=[];let nw='';
@@ -1487,6 +1494,7 @@ document.addEventListener('click',e=>{
  if(x.ext){const s=c.s,n=+x.ext,a=s.m+s.len,b=a+n,hit=slotsOf(s.t,s.d).find(o=>!o.vf&&o.id!==s.id&&o.m<b&&o.m+o.len>a);
   if(b>DAY[1])return $('xe').textContent='勤務時間を過ぎるので入れられません';if(hit)return $('xe').textContent=`すぐ後ろに${pat(hit).name}様（${hm(hit.m)}〜）がいるので入れられません`;
   return change(`${c.p.name}様に＋${n}分自費（${hm(a)}〜）を足しました`,()=>DB['枠'].push({id:nid('s'),t:s.t,d:s.d,m:a,len:n,p:s.p,note:`＋${n}分自費`,rest:'',fr:s.fr||'',to:s.to||'',nm:''}))}
+ if(x.k==='lago'&&c.la&&!c.la.ok){c.la=null;c.pw.ok=1;x.k='pws'}
  switch(x.k){
  case'close':if(u.pb&&$('dg').dataset.pw!=='1'){pbBack();break}u.moC=null;$('dg').close();dmHome();break;
  case'prev':case'next':{const n=x.k==='next'?1:-1;if(dvOn()){let D=addDay2(u.dv,n);if(wdOf(D)>5)D=addDay2(D,n);u.dvc=0;dvGo(D)}else if(u.md)u.dd=(u.dd+n+6)%6;else{const l=T(),i=l.findIndex(t=>t.id===u.te);u.te=l[(i+n+l.length)%l.length].id}draw();break}
@@ -1515,6 +1523,7 @@ document.addEventListener('click',e=>{
   if(w.tm==='日付'&&!to){toast('いつまでの日付を選んでください',false);return}
   if(to&&to<fr){toast('いつまでが、いつからより前になっています',false);return}
   const per=fr===to?`${md(fr)}だけ`:`${md(fr)}〜${to?md(to):'未定'}`,k=w.k==='その他'?(w.why||'').trim()||'その他':w.k;
+  if(!w.ok&&!(to&&to<today()&&w.sc!=='one'&&p.give)){const L=lostSt(p,c.s,w,k,fr,to);if(L.length)return lostAsk(`<p class="s" style="margin:2px 0 0">${esc(p.name)}様</p>${L.map(o=>`<p class="lsw">今の「<b>${esc(o.l)}</b>」が消えて、<b class="lsd">${o.D.slice(0,3).map(dlb).join('・')}${o.D.length>3?' など':''}</b>は「行く」になります。</p>`).join('')}<p class="s">休みは${w.sc==='one'?'1つの枠':'1人'}に1つだけ入ります。両方いる時は、やめて、前の休みが終わってから入れてください。</p>`,`「${esc(k)} ${per}」に入れかえる`,0,()=>pwOpen())}
   if(to&&to<today()){const s=w.sc==='one'?c.s:null,on=s?!!restLbl(s):stSet(p);if(!s&&on&&p.give){toast('先に「再開する」を押してください',false);return}
    change(`${p.name}様の${k}（${per}）を「履歴」に残しました`,()=>{if(on){if(s)s.rest=s.rw=s.rs=s.re='';else p.st=p.sf=p.se=''}DB['履歴'].push(mkH(p,'休み',fr,to,{txt:k,src:'h',...(s?slH(s):{})}))},1);break}
   if(w.sc==='one'){const s=c.s;change(`${p.name}様の${W[s.d]} ${hm(s.m)}の枠を${k}にしました（${per}）`,()=>{s.rest='1';s.rw=k;s.rs=fr;s.re=to})}
@@ -1579,7 +1588,11 @@ document.addEventListener('click',e=>{
  case'pmv':pmOpen();break;
  case'pms':{const p=c.p,bk=c.pm==='bk',D=bk?'':pmVal();if(D===null)return;const E=pmEnd(D);if(E===null)return;const zt=peOk()?'ずっと':'';
    if(bk){change(E?`${p.name}様は、${md(E)}まで「${plNow(p)}」です`:`${p.name}様の場所は、これからずっと「${plNow(p)}」です`,()=>{if(E)pmBack(p,p.pn,E);else p.pn=p.pf=p.pe=''});break}
-   pickPlace('e2',(pl,o)=>{const h=plNow(p);if(pl===h){toast('今と同じ場所です',false);return}change(`${p.name}様${D?E?`は、${md(D)}〜${md(E)}だけ「${pl}」です`:`は、${md(D)}から${zt}「${pl}」です`:E?`は、今日から${md(E)}まで「${pl}」です`:`の場所を${zt}「${pl}」に変えました`}`,()=>{if(o&&!I.l[o.id])DB['場所'].push(o);p.pe='';if(D){p.pn=pl;p.pf=D;p.pe=E}else{p.place=pl;p.pn=p.pf='';if(E)pmBack(p,h,E)}})});break}
+   pickPlace('e2',(pl,o)=>{const h=plNow(p);if(pl===h){toast('今と同じ場所です',false);return}const go=()=>change(`${p.name}様${D?E?`は、${md(D)}〜${md(E)}だけ「${pl}」です`:`は、${md(D)}から${zt}「${pl}」です`:E?`は、今日から${md(E)}まで「${pl}」です`:`の場所を${zt}「${pl}」に変えました`}`,()=>{if(o&&!I.l[o.id])DB['場所'].push(o);p.pe='';if(D){p.pn=pl;p.pf=D;p.pe=E}else{p.place=pl;p.pn=p.pf='';if(E)pmBack(p,h,E)}});
+    const f=D||today(),pe=peD(p);if(!p.pf||!((pe&&f>pe)||(E&&E<p.pf)||(pl!==p.pn&&f!==p.pf)))return go();
+    const v={pm:c.pm,pz:c.pz,D,E,pl};lostAsk(`<p class="s" style="margin:2px 0 0">${esc(p.name)}様</p><p class="lsw">今入っている「<b>${md(p.pf)}${pe?'〜'+md(pe)+'だけ':'からずっと'} ${esc(p.pn)}</b>」の予定が消えます。</p><p class="s">場所変更の予定は1人に1つだけ入ります。両方いる時は、やめて、前の予定の日が過ぎてから入れてください。</p>`,`「${esc(pl)}」に入れかえる`,go,()=>{pmOpen();cur.pm=v.pm;cur.pz=v.pz;if($('pmd'))$('pmd').value=v.D;if($('pme'))$('pme').value=v.E;$('e2').value=v.pl;pmUp()})});break}
+  case'lago':{const a=c.la;c.la=null;if(a)a.ok();break}
+  case'labk':{const a=c.la;c.la=null;if(a)a.no();break}
   case'pmr':change(`${c.p.name}様の場所を「${c.p.pn}」に戻しました`,()=>{c.p.place=c.p.pn;c.p.pn=c.p.pf=c.p.pe=''});break;
   case'pmx':change(`${c.p.name}様の場所変更をやめました`,()=>{c.p.pn=c.p.pf=c.p.pe=''});break;
  case'addm':{const s=c.s;if(!s||/自費/.test(s.note)){go$('padd');break}
