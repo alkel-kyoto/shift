@@ -313,7 +313,7 @@ const nid=h=>h+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let TP=null;const tpOn=()=>!!TP&&I.l[TP.id]===TP;
 function pmBack(p,h,e){p.pn=h;p.pf=addDay2(e,1);p.pe='戻'}
 function index(){I={t:{},p:{},l:{}};DB['先生'].forEach(x=>I.t[x.id]=x);DB['患者'].forEach(x=>{I.p[x.id]=x;if(x.pf&&x.pf<=today()){const h=x.place,e=x.pe;x.pe='';if(e&&e!=='戻'&&e<today()){x.pn=x.pf='';return}x.place=x.pn;if(e&&e!=='戻')pmBack(x,h,e);else x.pn=x.pf=''}});DB['場所'].forEach(x=>I.l[x.id]=x);if(TP&&!I.l[TP.id])I.l[TP.id]=TP}
-const T=()=>DB['先生'],pat=s=>I.p[s.p]||{name:'（不明）',place:'',st:'',memo:''};
+const T=()=>DB['先生'],pat=s=>s.who||I.p[s.p]||{name:'（不明）',place:'',st:'',memo:''};
 const today=()=>iso(new Date());
 const peD=p=>p.pe&&p.pe!=='戻'?p.pe:'',plNow=p=>p.place,plOn=(p,D)=>p.pf&&D&&p.pf<=D&&!(peD(p)&&D>peD(p))?p.pn:p.place,pls=(s,D)=>plOn(pat(s),D),
  plAll=s=>{const p=pat(s),e=peD(p),f=s.fr||'',t=s.to||'9';if(!p.pf)return[p.place];const o=[];if(f<p.pf||(e&&t>e))o.push(p.place);if(t>=p.pf&&!(e&&f>e))o.push(p.pn);return o.length?o:[p.place]};
@@ -384,7 +384,7 @@ function fuWhy(p,f,r,t){const o=fuPatW(p,r.f,r.txt,1),od=r.txt;
   if(!L.length)o.push(`元の${dlb(od)}の訪問が、休みになっていません`);
   else if(L.some(q=>!S.some(s=>nearH(q,slH(s)))))o.push(`元の枠（${dlb(od)} ${hm(+L[0].m)}）が、後から変わっています`)}
  return o}
-function issues(){const out=[];T().forEach(t=>{if(t.off)return;const v=vel(t);for(let d=0;d<6;d++){const l=slotsOf(t.id,d).filter(s=>!s.vf&&!restNow(s));
+function dayIs(t,d,l){const out=[],v=vel(t);
  l.forEach((a,i)=>{const ae=a.m+a.len;
   l.slice(i+1).forEach(b=>{if(sameDays(a,b)&&b.m<ae)out.push({k:'重',t,d,a,b})});
   const b=l.filter(q=>q!==a&&q.m>=ae&&sameDays(a,q)).sort((x,y)=>x.m-y.m)[0];if(!b)return;
@@ -392,7 +392,8 @@ function issues(){const out=[];T().forEach(t=>{if(t.off)return;const v=vel(t);fo
   if(gap<need)out.push({k:'移',t,d,a,b,need,gap})});
   const pmDs=p=>p.pf?[p.pf].concat(peD(p)?addDay2(peD(p),1):[]):[];
   [...new Set(l.flatMap(s=>pmDs(pat(s))))].sort().forEach(f=>{const D=addDay2(f,(d-wdOf(f)+7)%7),L=l.filter(s=>inD(s,D));L.forEach(a=>{const ae=a.m+a.len,b=L.filter(q=>q!==a&&q.m>=ae)[0];if(!b||a.p===b.p||![a,b].some(s=>pmDs(pat(s)).includes(f)&&!(f===pat(s).pf&&peD(pat(s))&&D>peD(pat(s))))||out.some(x=>x.k==='移'&&x.a===a&&x.b===b))return;
-   const A=pls(a,D),B=pls(b,D),need=tr2(A,B,v)??need0(A,B),gap=b.m-ae;if(gap<need)out.push({k:'移',t,d,a,b,need,gap,nf:f})})})}});
+   const A=pls(a,D),B=pls(b,D),need=tr2(A,B,v)??need0(A,B),gap=b.m-ae;if(gap<need)out.push({k:'移',t,d,a,b,need,gap,nf:f})})});return out}
+function issues(){const out=[];T().forEach(t=>{if(t.off)return;for(let d=0;d<6;d++)out.push(...dayIs(t,d,slotsOf(t.id,d).filter(s=>!s.vf&&!restNow(s))))});
  const ins=DB['枠'].filter(s=>live(s)&&!restNow(s)&&!opened(s)&&!/自費/.test(s.note||'')&&!pat(s).jh&&I.t[s.t]&&!I.t[s.t].off),g={};
  ins.forEach(s=>{(g[s.p+'|'+s.d]=g[s.p+'|'+s.d]||[]).push(s)});
  Object.values(g).forEach(l=>{if(l.length<2)return;l.sort((x,y)=>x.m-y.m);l.forEach((a,i)=>l.slice(i+1).forEach(b=>{if(sameDays(a,b))out.push({k:'同',t:I.t[b.t],d:b.d,a,b})}))});
@@ -535,7 +536,7 @@ function change(msg,fn,nh){const old=JSON.parse(JSON.stringify(DB));u.mvb=u.mvh=
  const isO=new Set(IS.map(i=>i.key)),x=diff(old,DB),pb=u.pb&&$('dg').open&&$('dg').dataset.pw!=='1'?u.pb:null;if($('dg').open)$('dg').close();index();draw();if(pb)pbBack(pb);if(!Object.keys(x.f).length)return;lastInv=x.r;
  const was={};old['枠'].forEach(o=>was[o.id]=o);const moved=new Set(((x.f['枠']||{}).up||[]).filter(n=>{const o=was[n.id];return !o||['t','d','m','len','fr','to'].some(k=>String(o[k])!==String(n[k]))}).map(n=>n.id).concat(((x.f['履歴']||{}).up||[]).filter(n=>n.k==='振替').map(n=>'f:'+n.id)));
  const pw={},plK=p=>[plNow(p),p.pn||'',p.pf||'',p.pe||''].join('|');old['患者'].forEach(o=>pw[o.id]=plK(o));const pm=new Set(((x.f['患者']||{}).up||[]).filter(p=>pw[p.id]!==undefined&&pw[p.id]!==plK(p)).map(p=>p.id)),mvd=pm.size&&IS.filter(i=>!i.ok&&i.k==='移'&&(pm.has(i.a.p)||pm.has(i.b.p))).sort((a,b)=>(b.need-b.gap)-(a.need-a.gap))[0];
- const hit=IS.find(i=>!i.ok&&(moved.has(i.a.id)||moved.has(i.b.id)))||IS.find(i=>!i.ok&&i.D&&!isO.has(i.key));if(mvd)msg+=`\n⚠ ${mvd.nf?md(mvd.nf)+'からは、':''}${pm.has(mvd.a.p)?'次の':'前の'}${pat(pm.has(mvd.a.p)?mvd.b:mvd.a).name}様${pm.has(mvd.a.p)?'へ':'から'}の移動が、${mvd.need-mvd.gap}分足りません`;else if(hit)msg+=`\n⚠ ${hit.k==='振'?`${pat(hit.b).name}様の${md(hit.D)}の振替：${hit.why}`:hit.k==='移'?`${hit.D?md(hit.D)+'の振替：':''}${hit.D&&hit.a.vf&&!hit.b.vf?'次の枠への':'前の枠から'}移動が間に合わない見込みです（あと${hit.need-hit.gap}分足りません）`:iwShort(hit)}`;
+ const hit=IS.find(i=>!i.ok&&(moved.has(i.a.id)||moved.has(i.b.id)))||IS.find(i=>!i.ok&&i.D&&!isO.has(i.key));if(mvd)msg+=`\n⚠ ${mvd.nf?md(mvd.nf)+'からは、':''}${pm.has(mvd.a.p)?'次の':'前の'}${pat(pm.has(mvd.a.p)?mvd.b:mvd.a).name}様${pm.has(mvd.a.p)?'へ':'から'}の移動が、${mvd.need-mvd.gap}分足りません`;else if(hit)msg+=`\n⚠ ${hit.k==='振'?`${pat(hit.b).name}様の${md(hit.D)}の振替：${hit.why}`:hit.k==='移'?`${hit.D?md(hit.D)+'の振替：':hit.nf?md(hit.nf)+'から、':''}${(hit.D?hit.a.vf&&!hit.b.vf:moved.has(hit.a.id)&&!moved.has(hit.b.id))?'次の枠への':'前の枠から'}移動が間に合わない見込みです（あと${hit.need-hit.gap}分足りません）`:iwShort(hit)}`;
  toast(msg,true);queue.push({p:x.f,msg});pump();
  const mc=u.moC;if(mc&&Date.now()-mc.t<6e5&&msg.startsWith(mc.n+'様')){u.moC=null;moOpen(mc.id,1);toast(msg,true)}}
 async function pump(){if(busy||!queue.length)return;busy=true;const q=queue.shift();
@@ -736,7 +737,8 @@ function xrRead(box,c,len){const X=[...$(box).querySelectorAll('.xr')].map(r=>{c
 const xrVal=r=>{const v=[...r.querySelectorAll('select')].map(e=>e.value);return{t:v[0],d:+v[1],m:+v[2]}};
 const xrWho=(box,c)=>{const p=box==='xr3'?c.p:box==='xr2'?I.p[($('op')||{}).value]:null,q=box==='xr'?c.place||(($('np')||{}).value||'').trim():p?plNow(p):'';return{p,pl:I.l[q]?q:''}};
 function xrNext(box,c,b,len){const w=xrWho(box,c),pl=w.pl||'',rows=[...$(box).querySelectorAll('.xr')].map(xrVal),used=rows.map(q=>q.d).concat(c.noMain?[]:[c.d],w.p?DB['枠'].filter(s=>s.p===w.p.id&&live(s)).map(s=>s.d):[]);
- const near=(t,d,a,z)=>{let o=null;if(I.t[t]&&!I.t[t].off)gaps(I.t[t],d,pl,{a,b:z,len,mx:pl?20:99}).forEach(g=>{const m=Math.min(g.e,Math.max(g.m,b.m)),n=Math.abs(m-b.m);if(!o||n<o.n)o={t,d,m,n}});return o};
+ const P2=w.p&&w.p.pf&&pl?plAll({p:w.p.id}).filter(x=>x!==pl):[],fit=(t,d,a,z)=>P2.reduce((G,x)=>{const H=gaps(I.t[t],d,x,{a,b:z,len,mx:120});return G.flatMap(g=>H.map(h=>({m:Math.max(g.m,h.m),e:Math.min(g.e,h.e)})).filter(o=>o.m<=o.e))},gaps(I.t[t],d,pl,{a,b:z,len,mx:pl?20:99})),
+ near=(t,d,a,z)=>{let o=null;if(I.t[t]&&!I.t[t].off)fit(t,d,a,z).forEach(g=>{const m=Math.min(g.e,Math.max(g.m,b.m)),n=Math.abs(m-b.m);if(!o||n<o.n)o={t,d,m,n}});return o};
  if(c.sd){const [a,z]=[DAY,[540,720],[780,1125]][u.t];for(const d of c.sd.filter(d=>!used.includes(d))){const o=near(b.t,d,a,z)||T().filter(t=>!t.off&&t.id!==b.t&&(!u.x||t.sex===['','女','男'][u.x])).map(t=>near(t.id,d,a,z)).filter(Boolean).sort((x,y)=>x.n-y.n)[0];if(o)return o}}
  const D=[1,2,3,4,5].map(i=>(b.d+i)%6).filter(d=>!used.includes(d)),by=(x,y)=>x.n-y.n,L=D.map(d=>near(b.t,d,...DAY)).filter(Boolean);
  return L.find(o=>o.n<=60)||L.sort(by)[0]||T().filter(t=>t.id!==b.t).flatMap(t=>D.map(d=>near(t.id,d,...DAY))).filter(Boolean).sort(by)[0]||{t:b.t,d:(b.d+1)%6,m:b.m}}
@@ -745,9 +747,9 @@ function xrChk(q,len,w,own){const at=`${hm(q.m)}`,h=hit(q.t,q.d,q.m,len);if(h)re
  if(awayOf(q.t,q.d).some(x=>q.m<x.b&&q.m+len>x.a))return[1,'施術者が不在の時間です'];
  if(!($('njh')||{}).checked&&!(w.p&&w.p.jh)&&(own.some(o=>o.d===q.d)||w.p&&DB['枠'].some(s=>s.p===w.p.id&&s.d===q.d&&live(s)&&!restNow(s)&&!opened(s)&&!selfPay(s))))return[1,'同じ曜日に2枠になります（保険では1日1回）'];
  if(!w.pl)return[0,'空いています'];
- const l=wkS(q.t,q.d).filter(s=>!restNow(s)),v=vel(I.t[q.t]),nd=(a,b)=>tr2(a,b,v)??need0(a,b),P=l.filter(s=>s.m+s.len<=q.m).sort((a,b)=>b.m-a.m)[0],N=l.filter(s=>s.m>=q.m+len).sort((a,b)=>a.m-b.m)[0];
- const a=P?nd(plNow(pat(P)),w.pl)-(q.m-P.m-P.len):0,b=N?nd(w.pl,plNow(pat(N)))-(N.m-q.m-len):0;
- return a>0||b>0?[1,[a>0?`前の枠からの移動が${a}分`:'',b>0?`次の枠への移動が${b}分`:''].filter(Boolean).join('、')+'足りません']:[0,'行けます']}
+ const mk=o=>({id:'',t:q.t,d:q.d,m:o.m,len,p:w.p?w.p.id:'（新）',note:'',rest:'',fr:'',to:'',who:w.p?null:{id:'（新）',name:'',place:w.pl,st:'',memo:''}}),me=mk(q),l=wkS(q.t,q.d).filter(s=>!restNow(s)).concat(own.filter(o=>o.t===q.t&&o.d===q.d).map(mk),me).sort((a,b)=>a.m-b.m),G=new Map();
+ dayIs(I.t[q.t],q.d,l).forEach(x=>{if(x.k!=='移'||x.a!==me&&x.b!==me)return;const k=x.nf||'',g=G.get(k)||G.set(k,{a:0,b:0}).get(k),s=x.b===me?'a':'b';g[s]=Math.max(g[s],x.need-x.gap)});
+ return G.size?[1,[...G].sort((x,y)=>x[0]<y[0]?-1:1).map(([k,g])=>(k?`${md(k)}から、`:'')+[g.a?`前の枠からの移動が${g.a}分`:'',g.b?`次の枠への移動が${g.b}分`:''].filter(Boolean).join('、')+'足りません').join('。')]:[0,'行けます']}
 function xrShow(){const c=cur,le=$('le');if(!$('dg').open||!c||!le)return;const len=+le.value;
  for(const box of['xr','xr2','xr3']){const e=$(box);if(!e)continue;const w=xrWho(box,c),own=c.noMain?[]:[{t:c.t,d:c.d,m:+$('st1').value}],put=(n,r)=>{n.className='xrw w'+r[0];n.textContent=(r[0]?'⚠ ':'✓ ')+r[1]};
   const m0=$(box+'w');if(m0){const r=xrChk(own[0],len,w,[]);m0.hidden=!r[0]||(box==='xr2'&&!w.p);put(m0,[r[0],`${W[c.d]} ${hm(own[0].m)}：${r[1]}`])}
