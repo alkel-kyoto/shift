@@ -211,7 +211,7 @@ body.mvon{padding-bottom:calc(var(--mvh,80px) + 10px)}body.mvon #un{bottom:calc(
 #pqg:not(:empty){padding-bottom:16px}#pqg p{flex:0 0 100%;margin:0;font-weight:700}#pqg .s{margin:0}body:has(#pqg:not(:empty)) #fb,body:has(#pqm b) #fb{display:none}.yol{display:block}.yol[hidden]{display:none}#ln1yl{font-size:14px;font-weight:700}.pdr{display:flex;align-items:center;gap:10px;border-top:1.5px solid var(--line);padding:8px 0}.pdr b{flex:1;min-width:0;overflow-wrap:anywhere}.pdr button{flex:none;width:auto;padding:0 18px}.yoqL{display:block;margin-top:22px;font-size:14px;font-weight:700}.yor{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px;align-items:center;margin:8px 0 0}.yor b{overflow-wrap:anywhere;font-size:15px}.yor input{margin:0}
 .plm{margin:4px 0 0}.plm:empty{display:none}
 .xrh{font-size:16px;margin-top:16px}
-.xr{display:grid;grid-template-columns:60px 84px 1fr 44px;gap:4px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.xr select:first-child{grid-column:1/-1}.xr .xpk{min-height:44px;padding:0 4px;font-size:15px}.xr select{min-width:0;padding:0 4px;font-size:15px}.xr button{min-height:44px;padding:0;font-size:20px}
+.xr{display:grid;grid-template-columns:60px 84px 1fr 44px;gap:4px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.xr select:first-child{grid-column:1/-1}.xr .xpk{min-height:44px;padding:0 4px;font-size:15px}.xr select{min-width:0;padding:0 4px;font-size:15px}.xr button{min-height:44px;padding:0;font-size:20px}.xrw{margin:2px 0 0;font-size:15px;font-weight:700;color:#1b6e2f;grid-column:1/-1}.xrw.w1,.xrw.w2{color:var(--red)}
 #xpb{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--ink);color:#fff;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 10px calc(8px + env(safe-area-inset-bottom));font-size:15px;font-weight:700;line-height:1.35}
 #xpb small{font-weight:400;font-size:13px}#xpb>span{flex:1;min-width:0}#xpb button{flex:none;min-height:44px;padding:0 12px;white-space:nowrap;width:auto;background:transparent;color:#fff;border:2px solid #fff}
 body.t1 main{padding-bottom:calc(14px + env(safe-area-inset-bottom))}body.t1.xpon main,body.t1.mvon main{padding-bottom:0}body.t1.unp main{padding-bottom:96px}
@@ -724,6 +724,26 @@ function xrRead(box,c,len){const X=[...$(box).querySelectorAll('.xr')].map(r=>{c
  for(let i=0;i<X.length;i++){const q=X[i],h=hit(q.t,q.d,q.m,len);if(h){toast(`${I.t[q.t].name}先生 ${W[q.d]} ${hm(h.m)}の${pat(h).name}様と重なるため、入れられません`,false);return null}
   if(main.concat(X.slice(0,i)).some(o=>o.t===q.t&&o.d===q.d&&o.m<q.m+len&&o.m+len>q.m)){toast(`${I.t[q.t].name}先生 ${W[q.d]} ${hm(q.m)}は、入れる枠どうしが重なっています`,false);return null}}
  return X}
+const xrVal=r=>{const v=[...r.querySelectorAll('select')].map(e=>e.value);return{t:v[0],d:+v[1],m:+v[2]}};
+const xrWho=(box,c)=>{const p=box==='xr3'?c.p:box==='xr2'?I.p[($('op')||{}).value]:null,q=box==='xr'?c.place||(($('np')||{}).value||'').trim():p?p.place:'';return{p,pl:I.l[q]?q:''}};
+function xrNext(box,c,b,len){const w=xrWho(box,c),pl=w.pl||'',rows=[...$(box).querySelectorAll('.xr')].map(xrVal),used=rows.map(q=>q.d).concat(c.noMain?[]:[c.d],w.p?DB['枠'].filter(s=>s.p===w.p.id&&live(s)).map(s=>s.d):[]);
+ const near=(t,d,a,z)=>{let o=null;if(I.t[t]&&!I.t[t].off)gaps(I.t[t],d,pl,{a,b:z,len,mx:pl?20:99}).forEach(g=>{const m=Math.min(g.e,Math.max(g.m,b.m)),n=Math.abs(m-b.m);if(!o||n<o.n)o={t,d,m,n}});return o};
+ if(c.sd){const [a,z]=[DAY,[540,720],[780,1125]][u.t];for(const d of c.sd.filter(d=>!used.includes(d))){const o=near(b.t,d,a,z)||T().filter(t=>!t.off&&t.id!==b.t&&(!u.x||t.sex===['','女','男'][u.x])).map(t=>near(t.id,d,a,z)).filter(Boolean).sort((x,y)=>x.n-y.n)[0];if(o)return o}}
+ const D=[1,2,3,4,5].map(i=>(b.d+i)%6).filter(d=>!used.includes(d)),by=(x,y)=>x.n-y.n,L=D.map(d=>near(b.t,d,...DAY)).filter(Boolean);
+ return L.find(o=>o.n<=60)||L.sort(by)[0]||T().filter(t=>t.id!==b.t).flatMap(t=>D.map(d=>near(t.id,d,...DAY))).filter(Boolean).sort(by)[0]||{t:b.t,d:(b.d+1)%6,m:b.m}}
+function xrChk(q,len,w,own){const at=`${hm(q.m)}`,h=hit(q.t,q.d,q.m,len);if(h)return[2,`${hm(h.m)}〜の${pat(h).name}様と重なります`];
+ if(own.some(o=>o.t===q.t&&o.d===q.d&&o.m<q.m+len&&o.m+len>q.m))return[2,'入れる枠どうしが重なっています'];
+ if(awayOf(q.t,q.d).some(x=>q.m<x.b&&q.m+len>x.a))return[1,'施術者が不在の時間です'];
+ if(!($('njh')||{}).checked&&!(w.p&&w.p.jh)&&(own.some(o=>o.d===q.d)||w.p&&DB['枠'].some(s=>s.p===w.p.id&&s.d===q.d&&live(s)&&!restNow(s)&&!opened(s)&&!selfPay(s))))return[1,'同じ曜日に2枠になります（保険では1日1回）'];
+ if(!w.pl)return[0,'空いています'];
+ const l=wkS(q.t,q.d).filter(s=>!restNow(s)),v=vel(I.t[q.t]),nd=(a,b)=>tr2(a,b,v)??need0(a,b),P=l.filter(s=>s.m+s.len<=q.m).sort((a,b)=>b.m-a.m)[0],N=l.filter(s=>s.m>=q.m+len).sort((a,b)=>a.m-b.m)[0];
+ const a=P?nd(pat(P).place,w.pl)-(q.m-P.m-P.len):0,b=N?nd(w.pl,pat(N).place)-(N.m-q.m-len):0;
+ return a>0||b>0?[1,[a>0?`前の枠からの移動が${a}分`:'',b>0?`次の枠への移動が${b}分`:''].filter(Boolean).join('、')+'足りません']:[0,'行けます']}
+function xrShow(){const c=cur,le=$('le');if(!$('dg').open||!c||!le)return;const len=+le.value;
+ for(const box of['xr','xr2','xr3']){const e=$(box);if(!e)continue;const w=xrWho(box,c),own=c.noMain?[]:[{t:c.t,d:c.d,m:+$('st1').value}],put=(n,r)=>{n.className='xrw w'+r[0];n.textContent=(r[0]?'⚠ ':'✓ ')+r[1]};
+  const m0=$(box+'w');if(m0){const r=xrChk(own[0],len,w,[]);m0.hidden=!r[0]||(box==='xr2'&&!w.p);put(m0,[r[0],`${W[c.d]} ${hm(own[0].m)}：${r[1]}`])}
+  [...e.querySelectorAll('.xr')].forEach(r=>{const q=xrVal(r);let n=r.querySelector('.xrw');if(!n){r.insertAdjacentHTML('beforeend','<p></p>');n=r.lastElementChild}put(n,xrChk(q,len,w,own));own.push(q)})}}
+for(const k of['input','change'])document.addEventListener(k,e=>{if(e.target.closest&&e.target.closest('#dg')&&document.querySelector('#dg .xrs'))setTimeout(xrShow,0)});
 function sgBack(){const k=u.sgk;if(!k||!k.w||u.tab!==1)return;k.w=0;if(k.mv)u.mv=null;$('xpb').hidden=false;document.body.classList.add('xpon','xpon2');if($('un'))$('un').hidden=true}
 document.addEventListener('click',e=>{const sm=e.target.closest&&e.target.closest('.og>summary');if(!sm)return;const d=sm.parentNode;
  let sh=0;const sf=!!d.dataset.sf,y0=sm.getBoundingClientRect().top;
@@ -752,7 +772,7 @@ function pwBack(k){vwBack(k);
 function sgEnd(){const k=u.sgk;u.sgk=null;const bar=$('xpb');if(bar){bar.hidden=true;bar.className=''}document.body.classList.remove('xpon','xpon2');return k}
 function xpEnd(set){const o=u.xp;u.xp=null;if($('xpb'))$('xpb').hidden=true;document.body.classList.remove('xpon');if(!o)return;cur=o.c;
  const r=[...document.querySelectorAll('#'+o.box+' .xr')][o.i];if(r&&set){const sl=r.querySelectorAll('select');sl[0].value=set.t;sl[1].value=String(set.d);sl[2].value=String(set.m);r.classList.add('fl');setTimeout(()=>r.classList.remove('fl'),1500)}
- if(!$('dg').open)$('dg').showModal();if(r)r.scrollIntoView({block:'center'})}
+ if(!$('dg').open)$('dg').showModal();xrShow();if(r)r.scrollIntoView({block:'center'})}
 function xrRow(t,d,m){const ts=[],on=T().filter(x=>!x.off);for(let k=540;k<=1110;k+=5)ts.push(k);
  return `<div class="xr"><select aria-label="施術者">${opt((on.length?on:T()).map(x=>[x.id,x.name+'先生']),t)}</select><select aria-label="曜日">${opt([0,1,2,3,4,5].map(i=>[String(i),W[i]]),String(d))}</select><select aria-label="始まり">${opt(ts.map(k=>[String(k),hm(k)]),String(m))}</select><button type="button" data-k="xpk" class="xpk">表で選ぶ</button><button type="button" data-k="xdel" aria-label="この枠を消す">×</button></div>`}
 const kana=x=>String(x||'').normalize('NFKC').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/[^\p{L}\p{N}ー]/gu,'').toLowerCase(),isK=k=>/^[ぁ-ゖ]/.test(k),
@@ -1011,7 +1031,7 @@ function drawStatus(){const A=DB['枠'].filter(s=>live(s)),by={};A.forEach(s=>(b
  +fold('w','毎週ではない訪問',nt.length+'枠',nt.length,()=>nt.map(s=>line(`${esc(pat(s).name)}様`,`${esc(s.note)}　${wh(s)}`,`data-js="${esc(s.id)}" data-jk="w"`,'表を見る')).join(''))
  +fold('n','枠のない方',no.length+'名',no.length,()=>no.map(p=>line(esc(p.name)+'様',esc(p.place),`data-p="${esc(p.id)}"`,'開く')).join(''))
  +fold('h','過去の患者さん',hp+'名'+(hs?`・${hs}枠`:''),hp+hs,pastHtml)
- +fold('z','施術者ごとの枠数',T().length+'名',T().length,()=>T().map(t=>{const q=A.filter(s=>s.t===t.id),r=q.filter(restNow).length;return line(esc(t.name)+'先生',t.off?'お休み中の施術者':`週${q.length-r}枠${r?`、ほかに休み${r}枠`:''}`,`data-z="${esc(t.id)}"`,'表を見る')}).join(''))
+ +fold('z','施術者ごとの枠数',T().length+'名',T().length,()=>T().map(t=>{const q=A.filter(s=>s.t===t.id),r=q.filter(restNow).length;return line(esc(t.name)+'先生',t.off?`お休み中の施術者${q.length-r?`　<b class="nb" style="color:var(--red)">まだ${q.length-r}枠</b>`:''}`:`週${q.length-r}枠${r?`、ほかに休み${r}枠`:''}`,`data-z="${esc(t.id)}"`,'表を見る')}).join(''))
  +noteHtml();$('v2').style.paddingBottom=''}
 function drawSet(){if(!$('v4').offsetParent)amH={};stay(drawSet2);drawStaff();drawAdmin()}
 function drawSet2(){const keep=['stf','adm','adm2'].map(i=>$(i)&&$('v4').contains($(i))?[...$(i).childNodes]:[]);$('v4').style.paddingBottom='';const no=T().filter(t=>!t.off&&(!t.sex||!t.veh)).length;
@@ -1037,7 +1057,7 @@ function go$(k){const p=cur.p,s=cur.s;
   cur={p,s,pw:{m:'st',pick,sc:r?'one':'all',k:kn?v:'その他',why:kn?'':v,fr:(has?p.sf:r?s.rs:'')||today(),tm:(has?p.se:r?s.re:'')?'日付':'未定',to:(has?p.se:r?s.re:'')||''}};return pwOpen()}
  const s0=s||DB['枠'].find(q=>q.p===p.id&&live(q)),len=s0?s0.len:30;cur={p,noMain:1,t:s0?s0.t:u.te,d:s0?s0.d:0,m:s0?s0.m:540};
  D$(`<h3>${esc(p.name)}様の枠を足す</h3><label>施術の長さ<select id="le">${opt([...new Set([15,30,45,60,len])].sort((a,b)=>a-b).map(n=>[String(n),n+'分']),String(len))}</select></label><div id="xr3" class="xrs"></div><div class="g"><button type="button" data-k="xadd" data-xr="xr3">＋ 枠を足す</button></div><div class="g"><button type="button" class="go" data-k="padds">この枠を入れる</button></div>`);
- $('xr3').insertAdjacentHTML('beforeend',xrRow(cur.t,(cur.d+1)%6,cur.m))}
+ const q=xrNext('xr3',cur,cur,len);$('xr3').insertAdjacentHTML('beforeend',xrRow(q.t,q.d,q.m));xrShow()}
 function pwSync(){const w=cur.pw;if(!w)return;const g=id=>$(id)?$(id).value:null;if(g('pwy')!==null)w.why=g('pwy');if(g('pwf')!==null)w.fr=g('pwf');if(g('pwt')!==null)w.to=g('pwt')}
 const pwSc=w=>w.pick?`<label>${w.m==='st'?'どの枠を休みますか':'どの枠を終了しますか'}</label><div class="pr2"><button type="button" data-pwsc="one" aria-pressed="${w.sc==='one'}">この枠だけ</button><button type="button" data-pwsc="all" aria-pressed="${w.sc==='all'}">全部（週${w.pick}枠）</button></div>`:'';
 const dayN=d=>Math.round((new Date(d+'T00:00:00')-new Date(today()+'T00:00:00'))/864e5);
@@ -1276,7 +1296,7 @@ function openPlace(c){cur=c;const t=I.t[c.t],M=DB['枠'].find(s=>s.id===u.mv);c.
  const near=DB['患者'].slice().sort((a,b)=>a.name.localeCompare(b.name,'ja'));
  D$(`<h3>${esc(t.name)}先生　${W[c.d]}曜</h3>${c.warn?`<p class="s">${c.warn}</p>`:''}<label>開始時刻<select id="st1">${opt(ts.map(m=>[String(m),hm(m)]),String(c.m))}</select></label>`
  +(M?`<label>いつから（空なら今すぐ）<input type="date" id="dt" min="${today()}"></label><div class="g"><button type="button" class="go" data-k="move">${esc(pat(M).name)}様をここへ移す</button></div>`
- :`<label>施術の長さ<select id="le">${opt([['15','15分'],['30','30分'],['45','45分'],['60','60分']],String(c.len))}</select></label><details class="og" data-pf="n"><summary>新しい患者さん</summary><input id="nm" aria-label="名前" placeholder="名前（空なら「新規」で仮に入れます）" autocomplete="off">${c.place?`<p class="s">場所：${esc(c.place)}</p>`:placeSel('np','')}<label class="ck"><input type="checkbox" id="njh"> 自費の方（保険を使わない）</label><h2 class="xrh">ほかの曜日・施術者の枠も入れる</h2><div id="xr" class="xrs"></div><div class="g"><button type="button" data-k="xadd" data-xr="xr">＋ 枠を足す</button></div><div class="g"><button type="button" class="go" data-k="new">新しい患者さんを入れる</button></div></details><details class="og" data-pf="o"><summary>今いる患者さんの枠を増やす</summary><input id="oq" type="search" aria-label="名前で絞る" placeholder="名前を入れて絞る（一部でも可）" autocomplete="off"><select id="op" style="margin-top:6px" aria-label="患者さん">${opt([['','選んでください']].concat(near.map(p=>[p.id,p.name+'　'+p.place])),'')}</select><h2 class="xrh">ほかの曜日・施術者の枠も入れる</h2><div id="xr2" class="xrs"></div><div class="g"><button type="button" data-k="xadd" data-xr="xr2">＋ 枠を足す</button></div><div class="g"><button type="button" data-k="add">この方を入れる</button></div></details>${c.free?'<div class="g"><button type="button" data-k="away">この時間を不在にする</button></div>':''}`))}
+ :`<label>施術の長さ<select id="le">${opt([['15','15分'],['30','30分'],['45','45分'],['60','60分']],String(c.len))}</select></label><details class="og" data-pf="n"><summary>新しい患者さん</summary><input id="nm" aria-label="名前" placeholder="名前（空なら「新規」で仮に入れます）" autocomplete="off">${c.place?`<p class="s">場所：${esc(c.place)}</p>`:placeSel('np','')}<label class="ck"><input type="checkbox" id="njh"> 自費の方（保険を使わない）</label><h2 class="xrh">ほかの曜日・施術者の枠も入れる</h2><div id="xr" class="xrs"></div><div class="g"><button type="button" data-k="xadd" data-xr="xr">＋ 枠を足す</button></div><p id="xrw" class="xrw" hidden></p><div class="g"><button type="button" class="go" data-k="new">新しい患者さんを入れる</button></div></details><details class="og" data-pf="o"><summary>今いる患者さんの枠を増やす</summary><input id="oq" type="search" aria-label="名前で絞る" placeholder="名前を入れて絞る（一部でも可）" autocomplete="off"><select id="op" style="margin-top:6px" aria-label="患者さん">${opt([['','選んでください']].concat(near.map(p=>[p.id,p.name+'　'+p.place])),'')}</select><h2 class="xrh">ほかの曜日・施術者の枠も入れる</h2><div id="xr2" class="xrs"></div><div class="g"><button type="button" data-k="xadd" data-xr="xr2">＋ 枠を足す</button></div><p id="xr2w" class="xrw" hidden></p><div class="g"><button type="button" data-k="add">この方を入れる</button></div></details>${c.free?'<div class="g"><button type="button" data-k="away">この時間を不在にする</button></div>':''}`))}
 const mkS=(c,p,x)=>Object.assign({id:nid('s'),t:c.t,d:c.d,m:+$('st1').value,len:$('le')?+$('le').value:c.len,p,note:'',rest:'',fr:'',to:'',nm:''},x);
 const hit=(t,d,m,len,skip)=>slotsOf(t,d).find(s=>!s.vf&&s.id!==skip&&!opened(s)&&m<s.m+s.len&&m+len>s.m);
 const go=(t,d)=>{u.tab=1;if(u.md){u.dd=d}else u.te=t;u.mv=null};
@@ -1359,7 +1379,7 @@ document.addEventListener('click',e=>{
  if(x.tr){const t=I.t[x.tr];if(!t)return;const q=DB['枠'].filter(s=>s.t===t.id&&live(s));
   if(q.length){toast(`${t.name}先生には、まだ${q.length}枠あります。先に枠を移すか、なくしてください`,false);return}
   cur={tr:t.id};return D$(`<h3>${esc(t.name)}先生を外しますか？</h3><p>シフト表・連絡・空き探しに出なくなります。しばらく休むだけなら、外さずに「お休み中」を押してください。</p><div class="g"><button type="button" class="go" data-k="trx">外す</button></div>`)}
- if(x.set){const t=I.t[x.set],k=x.f1,v=t[k]===x.v?'':x.v;return change(`${t.name}先生を登録しました`,()=>{t[k]=v})}
+ if(x.set){const t=I.t[x.set],k=x.f1,v=t[k]===x.v?'':x.v;const n=k==='off'&&v?DB['枠'].filter(s=>s.t===t.id&&live(s)&&!restNow(s)).length:0;return change(k==='off'?v?`${t.name}先生をお休み中にしました${n?`\nまだ${n}枠あります（「状況」で見られます）`:''}`:`${t.name}先生のお休み中をやめました`:`${t.name}先生を登録しました`,()=>{t[k]=v})}
  if(x.pdel){const i=x.pdel;if(!plSpare().some(p=>p.id===i))return;change(`場所「${i}」を消しました`,()=>{DB['場所']=DB['場所'].filter(p=>p.id!==i);if(u.a===i){const n=DB['場所'].find(p=>p.id==='西院')||DB['場所'][0];u.a=n?n.id:'';u.zn=zone(n)}});return}
  if(x.pqp)return pqGo(I.l[x.pqp]);
  if(x.plp){$(x.plf).value=x.plp;plDraw(x.plf);return}
@@ -1467,21 +1487,21 @@ document.addEventListener('click',e=>{
   const s0=mkS(c,nid('p')),put=(pl,o,r)=>{const s=s0,xs=X.map(q=>Object.assign({},s,{id:nid('s'),t:q.t,d:q.d,m:q.m}));change(`${n}様を${I.t[c.t].name}先生 ${W[c.d]} ${hm(s.m)}`+xs.map(q=>`、${I.t[q.t].name}先生 ${W[q.d]} ${hm(q.m)}`).join('')+`に入れました`+(o?(r&&r.found?`（新しい場所「${pl}」も登録）`:`\n新しい場所「${pl}」は地図で見つからず、移動は仮に15分で考えます`):''),()=>{if(o&&!I.l[o.id])DB['場所'].push(o);DB['患者'].push({id:s.p,name:n,place:pl,st:'',memo:'',give:'',jh:jh});DB['枠'].push(s,...xs);u.hl=s.id;go(c.t,c.d)})};
   if(c.place)tpOn()&&c.place===TP.id?put(TP.id,{...TP},{found:true}):put(c.place,null);else pickPlace('np',put);break}
  case'xadd':{const box=$(x.xr||'xr'),r=[...box.querySelectorAll('.xr')].pop(),L=r?[...r.querySelectorAll('select')].map(e=>e.value):[c.t,String(c.d),$('st1')?$('st1').value:String(c.m)];
-  box.insertAdjacentHTML('beforeend',xrRow(L[0],(+L[1]+1)%6,+L[2]));break}
+  const q=xrNext(box.id,c,{t:L[0],d:+L[1],m:+L[2]},+$('le').value);box.insertAdjacentHTML('beforeend',xrRow(q.t,q.d,q.m));xrShow();break}
  case'padd':go$('padd');break;
  case'padds':{const len=+$('le').value,X=xrRead('xr3',c,len);if(!X)return;if(!X.length){toast('「＋ 枠を足す」で枠を入れてください',false);return}
   const xs=X.map(q=>({id:nid('s'),t:q.t,d:q.d,m:q.m,len,p:c.p.id,note:'',rest:'',fr:'',to:'',nm:''}));
   change(`${c.p.name}様を`+xs.map(q=>`${I.t[q.t].name}先生 ${W[q.d]} ${hm(q.m)}`).join('、')+`に入れました`,()=>{DB['枠'].push(...xs);u.hl=xs[0].id;go(xs[0].t,xs[0].d)});break}
  case'edx':{const e=endDay(c.p);change(`${c.p.name}様の終了日（${md(e)}）を取り消しました`,()=>{DB['枠'].filter(x=>x.p===c.p.id&&x.to===e).forEach(x=>x.to='')});break}
  case'edx1':change(`${c.p.name}様の${W[c.s.d]} ${hm(c.s.m)}の枠の終了日（${md(c.s.to)}）を取り消しました`,()=>{c.s.to=''});break;
- case'xdel':b.closest('.xr').remove();break;
+ case'xdel':b.closest('.xr').remove();xrShow();break;
  case'xpk':{const r=b.closest('.xr'),box=r.closest('.xrs'),rows=[...box.querySelectorAll('.xr')];u.xp={i:rows.indexOf(r),box:box.id,c:cur};u.md=0;u.te=r.querySelector('select').value;u.tab=1;u.mv=null;$('dg').close();draw();
   let bar=$('xpb');if(!bar){bar=document.createElement('div');bar.id='xpb';document.body.appendChild(bar)}
   bar.innerHTML=`<span>${esc(I.t[u.te].name)}先生の表です。入れたい曜日・時間の<b>空いた所</b>を押してください<br><small>施術者は上で切り替えられます</small></span><button type="button" data-k="xpq">やめる</button>`;bar.hidden=false;document.body.classList.add('xpon');if($('un'))$('un').hidden=true;break}
  case'xpq':xpEnd();break
  case'fuin':{const o=u.sgk&&u.sgk.fu;if(o){fuCur(o);fuAct({fu:'save'})}break}
  case'fubk':fuBack();break;
- case'sgin':{const k=u.sgk;if(!k)break;k.w=1;$('xpb').hidden=true;document.body.classList.remove('xpon','xpon2');if(k.mv)u.mv=k.mv;openPlace({t:k.f.t,d:k.f.d,m:k.f.m,e:k.f.e,len:k.ln,place:k.a});break}
+ case'sgin':{const k=u.sgk;if(!k)break;k.w=1;$('xpb').hidden=true;document.body.classList.remove('xpon','xpon2');if(k.mv)u.mv=k.mv;openPlace({t:k.f.t,d:k.f.d,m:k.f.m,e:k.f.e,len:k.ln,place:k.a,sd:u.d.slice()});break}
  case'cbk':{const k=cbEnd();if(k&&k.pw){pwBack(k);break}if(k&&k.st){u.tab=2;u.hl='';u.qz=null;draw();if(u.k2)back2();else scrollTo(0,0);break}u.tab=3;draw();if(k&&k.ca)scrollTo(0,CAY);else if(k){const r=document.querySelector(`#ct [data-ct="${CSS.escape(k.t)}"]`);if(r){r.scrollIntoView({block:'center'});r.classList.add('fl');setTimeout(()=>r.classList.remove('fl'),1600)}else scrollTo(0,k.y)}break}
  case'sgbk':{const k=sgEnd();if(k&&k.mv)u.mv=k.mv;u.sg=null;u.tab=0;draw();if(k)scrollTo(0,k.y);break}
  case'add':{const p=I.p[$('op').value];if(!p){toast('患者さんを選んでください',false);return}const len=+$('le').value;if(clash(c,+$('st1').value,len))return;const X=xrRead('xr2',c,len);if(!X)return;
