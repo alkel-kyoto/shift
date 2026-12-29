@@ -308,7 +308,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const md=s=>s?Number(s.slice(5,7))+'/'+Number(s.slice(8,10)):'';
 const addDay=(s,n)=>{const a=s.split('-').map(Number);return iso(new Date(a[0],a[1]-1,a[2]+n))};
 let BP=null,tmr=0,DB=null,VER='0',I={},lastInv=null,queue=[],busy=false;
-let u={tab:1,md:0,te:'',dd:0,zn:0,a:null,d:[],ds:[],cw:0,t:0,x:0,ln:30,all:false,mv:null,cn:1,cd:0,cm:660,nk:''};
+let u={tab:1,md:0,te:'',dd:0,zn:null,a:'',d:[],ds:[],cw:0,t:0,x:0,ln:30,all:false,mv:null,cn:1,cd:0,cm:660,nk:''};
 const KEY='arukeru-shift-trial';
 const call=(fn,arg)=>window.ENTRY?ENTRY.call(fn,arg):new Promise((ok,ng)=>{const r=google.script.run.withSuccessHandler(ok).withFailureHandler(ng);arg===undefined?r[fn]():r[fn](arg)});
 const nid=h=>h+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
